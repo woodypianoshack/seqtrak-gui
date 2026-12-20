@@ -1,0 +1,14 @@
+/* Only what plain HTML cannot do. Everything else is in index.html. */
+
+/* One thin line between cells, instead of the double lines of border="1" */
+table {
+  border-collapse: collapse;
+  border: 1px solid black;
+}
+
+th, td {
+  border: 1px solid black;
+  padding-left: 0.6em;    /* space left and right, so values are not close to the lines */
+  padding-right: 0.6em;
+  white-space: nowrap;    /* keep each name on one line */
+}
