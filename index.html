@@ -13,21 +13,17 @@
 <tr><td></td><td></td><td></td></tr>
 </table>
 <table border="1" id="part2">
-<tr><th>Pitch</th><th>Pan</th><th>Volume</th></tr>
-<tr><td></td><td></td><td></td></tr>
+<tr><th>Pitch</th><th>Pan</th><th>Volume</th><th>Attack</th><th>Decay</th><th>EQ High</th><th>EQ Low</th></tr>
+<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 </table>
 <table border="1" id="part3">
-<tr><th>Attack</th><th>Decay</th><th>Filter</th><th>Resonance</th></tr>
-<tr><td></td><td></td><td></td><td></td></tr>
-</table>
-<table border="1" id="part4">
-<tr><th>Effect category</th><th>Effect</th><th>FX level</th><th>Reverb send</th><th>Delay send</th><th>EQ High</th><th>EQ Low</th></tr>
+<tr><th>Filter</th><th>Resonance</th><th>Effect category</th><th>Effect</th><th>FX level</th><th>Reverb send</th><th>Delay send</th></tr>
 <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 </table>
 
 <h3>ALL TRACKS</h3>
 <table border="1" id="tracks">
-<tr><th>Track</th><th>Category</th><th>Sound</th><th>Pitch</th><th>Pan</th><th>Volume</th><th>Attack</th><th>Decay</th><th>Filter</th><th>Resonance</th><th>Effect category</th><th>Effect</th><th>FX level</th><th>Reverb send</th><th>Delay send</th><th>EQ High</th><th>EQ Low</th></tr>
+<tr><th>Track</th><th>Category</th><th>Sound</th><th>Pitch</th><th>Pan</th><th>Volume</th><th>Attack</th><th>Decay</th><th>EQ High</th><th>EQ Low</th><th>Filter</th><th>Resonance</th><th>Effect category</th><th>Effect</th><th>FX level</th><th>Reverb send</th><th>Delay send</th></tr>
 </table>
 
 <h3>MASTER</h3>
@@ -143,9 +139,9 @@ function showSelected(t) {
   }
 }
 
-// SELECTED TRACK: four tables (part1 - part4), each showing these columns of ALL TRACKS for the selected track.
+// SELECTED TRACK: three tables (part1 - part3), each showing these columns of ALL TRACKS for the selected track.
 // For the Sampler they show the sample on the selected Synth key (the lines of the other keys are left out).
-const SELECTED_PARTS = [[0, 1, 2], [3, 4, 5], [6, 7, 8, 9], [10, 11, 12, 13, 14, 15, 16]];
+const SELECTED_PARTS = [[0, 1, 2], [3, 4, 5, 6, 7, 8, 9], [10, 11, 12, 13, 14, 15, 16]];
 let selectedKey = 0;
 function showSelectedTable() {
   document.getElementById("key").textContent = selected === 10 ? "Sampler: Synth key " + (selectedKey + 1) : "";
@@ -221,20 +217,20 @@ function showBlock(b, t, data) {
     const [attack, decay] = t <= 6 ? [0x2C, 0x2D] : t <= 8 ? [0x2C, 0x00] : [0x01, 0x02];
     if (t <= 9) setCell(t, 6, signed(data[attack]));
     if (t <= 9) setCell(t, 7, signed(data[decay]));
-    setCell(t, 13, String(data[0x19]));
-    setCell(t, 14, String(data[0x1A]));
-    if (t <= 9) setCell(t, 15, eq(data[0x4D], 0.5));
-    if (t <= 9) setCell(t, 16, eq(data[0x48], 0.5));
+    setCell(t, 15, String(data[0x19]));
+    setCell(t, 16, String(data[0x1A]));
+    if (t <= 9) setCell(t, 8, eq(data[0x4D], 0.5));
+    if (t <= 9) setCell(t, 9, eq(data[0x48], 0.5));
     effectOn[t] = (data[0x29] & 1) === 1;
   }
   if (b === 2) {
     const [category, name] = effect(data);
-    setCell(t, 10, category);
-    setCell(t, 11, name + (effectOn[t] === false ? " (off)" : ""));
-    if (data.length > 0x16) setCell(t, 12, String(data[0x15] * 128 + data[0x16]));
+    setCell(t, 12, category);
+    setCell(t, 13, name + (effectOn[t] === false ? " (off)" : ""));
+    if (data.length > 0x16) setCell(t, 14, String(data[0x15] * 128 + data[0x16]));
   }
-  if (b === 3) setCell(t, 8, signed(data[3] * 128 + data[4], 256));
-  if (b === 3) setCell(t, 9, resonance(data[6]));
+  if (b === 3) setCell(t, 10, signed(data[3] * 128 + data[4], 256));
+  if (b === 3) setCell(t, 11, resonance(data[6]));
 }
 
 // The same answer for the Sampler also has, for each Synth key k + 1 (k = 0-6):
@@ -264,8 +260,8 @@ const sampleEqLows = ["", "", "", "", "", "", ""];
 function showSampleEq(k, address, v) {
   if (address === 0x39) sampleEqHighs[k] = eq(v, 0.375);
   if (address === 0x36) sampleEqLows[k] = eq(v, 0.375);
-  setCell(10, 15, sampleEqHighs.join("\n"));
-  setCell(10, 16, sampleEqLows.join("\n"));
+  setCell(10, 8, sampleEqHighs.join("\n"));
+  setCell(10, 9, sampleEqLows.join("\n"));
 }
 function showSampleKnob(k, address, v) {
   if (address === 0x4F) samplePitches[k] = signed(v);
@@ -328,7 +324,7 @@ function onMessage(event) {
   // F0 43 1n 7F 1C 0C 31 2t 15 mm ll F7: the FX LEVEL of track tt, when you move the FX LEVEL slider in SINGLE mode
   // (it also sends CC107 with the same value), or the answer to askFxLevel
   if (yamaha && d[2] >> 4 === 1 && d[6] === 0x31 && d[7] >> 4 === 2 && (d[7] & 0x0F) <= 10 && d[8] === 0x15) {
-    setCell(d[7] & 0x0F, 12, String(d[9] * 128 + d[10]));
+    setCell(d[7] & 0x0F, 14, String(d[9] * 128 + d[10]));
   }
 
   // MASTER: F0 43 1n 7F 1C 0C 30 43 00 mm ll F7, the master effect type (FX knob in MASTER mode, or the answer to askMaster)
@@ -356,7 +352,7 @@ function onMessage(event) {
 
   // F0 43 1n 7F 1C 0C 31 3t 03 mm ll F7: the Filter of track tt, the answer to askFilter
   if (yamaha && d[2] >> 4 === 1 && d[6] === 0x31 && d[7] >> 4 === 3 && (d[7] & 0x0F) <= 10 && d[8] === 0x03) {
-    setCell(d[7] & 0x0F, 8, signed(d[9] * 128 + d[10], 256));
+    setCell(d[7] & 0x0F, 10, signed(d[9] * 128 + d[10], 256));
   }
 
   // Attack and Decay knobs: CC73 and CC75 on channel tt (not the Sampler: its knobs are per key, see above)
@@ -365,11 +361,11 @@ function onMessage(event) {
   if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 9 && d[1] === 73) setCell(d[0] & 0x0F, 6, signed(d[2]));
   if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 9 && d[1] === 75) setCell(d[0] & 0x0F, 7, signed(d[2]));
   if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 10 && d[1] === 74) askFilter(d[0] & 0x0F);
-  if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 10 && d[1] === 71) setCell(d[0] & 0x0F, 9, resonance(d[2]));
+  if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 10 && d[1] === 71) setCell(d[0] & 0x0F, 11, resonance(d[2]));
 
   // EQ High and EQ Low knobs: CC20 and CC21 on channel tt (not the Sampler: its EQ is per key)
-  if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 9 && d[1] === 20) setCell(d[0] & 0x0F, 15, eq(d[2], 0.5));
-  if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 9 && d[1] === 21) setCell(d[0] & 0x0F, 16, eq(d[2], 0.5));
+  if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 9 && d[1] === 20) setCell(d[0] & 0x0F, 8, eq(d[2], 0.5));
+  if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 9 && d[1] === 21) setCell(d[0] & 0x0F, 9, eq(d[2], 0.5));
 
   // MASTER touch sliders (0 - 127), on channel 1: FX LEVEL = CC102, page 2 HIGH PASS = CC103 and REPEATER = CC104
   // (master effect parameters 2 and 3), page 1 HIGH PASS = CC105, page 1 REPEATER = CC106.
@@ -382,8 +378,8 @@ function onMessage(event) {
   if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 6 && d[1] === 25) setCell(d[0] & 0x0F, 3, signed(d[2]));
   if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 9 && d[1] === 7) setCell(d[0] & 0x0F, 5, String(d[2]));
   if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 9 && d[1] === 10) setCell(d[0] & 0x0F, 4, pan(d[2]));
-  if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 10 && d[1] === 91) setCell(d[0] & 0x0F, 13, String(d[2]));
-  if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 10 && d[1] === 94) setCell(d[0] & 0x0F, 14, String(d[2]));
+  if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 10 && d[1] === 91) setCell(d[0] & 0x0F, 15, String(d[2]));
+  if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 10 && d[1] === 94) setCell(d[0] & 0x0F, 16, String(d[2]));
 
   // Loading another project silences everything: All Sound Off (CC120) on channels 1 - 11, the last on channel 11.
   // Then read everything again (wait a moment, in case several come at once; stopping playback sends them too).

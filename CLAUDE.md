@@ -21,13 +21,13 @@ dark mode.
   rules, width, align...): only `table`, `tr`, `th`, `td`, `h3`, and `strong` for the selected row.
   Column names use Yamaha's terms in normal sentence case (e.g. FX level, High pass, EQ High). A
   Connect button and, under `<h3>` headings:
-  - **SELECTED TRACK**: four separate tables, each a row of names and a row of values: Track/
-    Category/Sound; Pitch/Pan/Volume; Attack/Decay/Filter/Resonance; Effect category/Effect/FX LEVEL/Reverb
-    send/Delay send/EQ High/EQ Low. For the Sampler they show the sample on the selected Synth key
+  - **SELECTED TRACK**: three separate tables, each a row of names and a row of values: Track/
+    Category/Sound; Pitch/Pan/Volume/Attack/Decay/EQ High/EQ Low (the sound's settings; per key on
+    the Sampler); Filter/Resonance/Effect category/Effect/FX level/Reverb send/Delay send (per track). For the Sampler they show the sample on the selected Synth key
     only, with a line "Sampler: Synth key k" above them.
-  - **ALL TRACKS**: one row per track: Track, Category, Sound, Pitch, Pan, Volume (Sound Design page
-    1), Attack, Decay, Filter, Resonance (page 2), Effect category, Effect (the Single effect,
-    Insertion A), FX LEVEL, Reverb send, Delay send, EQ High, EQ Low (page 3).
+  - **ALL TRACKS**: one row per track, columns in the same order as SELECTED TRACK: Track, Category,
+    Sound, Pitch, Pan, Volume, Attack, Decay, EQ High, EQ Low, Filter, Resonance, Effect category,
+    Effect (the Single effect, Insertion A), FX level, Reverb send, Delay send.
   - **MASTER**: the master effect (Master Effect 1): Effect category, Effect, FX LEVEL (parameter 1),
     Parameter 2, Parameter 3, HIGH PASS, REPEATER. Slider values show "?" until a slider is moved. The selected track's row is in
   `<strong>`. On the Sampler row, the cells that belong to a sample (Category, Sound, Pitch, Pan,
