@@ -1,0 +1,125 @@
+# seqtrak-gui: notes for Claude
+
+A browser-based **viewer** for the **Yamaha SEQTRAK** (OS V2.00): an external screen for a device that has
+none. It shows what is going on (sound names, effects, patterns, tempo); it is **not an editor** and does
+not change sounds or settings. It uses the Web MIDI API over USB-C or Bluetooth MIDI. Nothing to install:
+a web page, hosted on GitHub Pages (HTTPS is needed for Web MIDI).
+
+**Accessibility comes first:** very large text, high contrast (no grey on
+grey), colour never the only cue, big touch targets, full keyboard use, optional spoken announcements
+(speechSynthesis) and an ARIA live region for screen readers. Respect OS text size, reduced motion and
+dark mode.
+
+## Status
+
+- `docs/feasibility.md`: the feasibility study (2026-12-20). Verdict: feasible, protocol documented.
+  Phases: 0 probe → 1 "now playing" display → 2 selected track → 3 more detail (knob values,
+  effect parameters) → 4 pattern view.
+- `index.html` (2026-12-20): **the current page, plain vanilla HTML** (no CSS, no styles, no
+  accessibility controls yet: the user wants baby steps and reads the HTML themselves). A Connect button and
+  a table (`border="1" rules="all"`) with one row per track: Track, Category, Sound, Pitch, Pan, Volume
+  (Sound Design page 1), Attack, Decay, Filter, Resonance (page 2), Effect (the Single effect,
+  Insertion A), Reverb send, Delay send, EQ High, EQ Low (page 3). The selected track's row is in
+  `<strong>`. On the Sampler row, the cells that belong to a sample (Category, Sound, Pitch, Pan,
+  Volume, Attack, Decay, EQ) have 7 lines, one per Synth key (`<br>` between); Filter, Resonance,
+  Effect and sends are per track. Every column updates live when a knob is turned on the device.
+  Values are shown as the Data List writes them (e.g. Pan L63…C…R63, EQ in dB); names exactly as the
+  SEQTRAK sends them, never trimmed or rewritten.
+- **Live:** https://woodypianoshack.github.io/seqtrak-gui/ (GitHub Pages from `main`, set up
+  on 2026-12-20). It is public: the Yamaha disclaimer is still to go back on the page.
+- The first big page (themes, text size, speech, effects overview, demo mode) was removed on purpose
+  (2026-12-20). Styling and accessibility controls come last, after the data views work.
+- **Tested on the real SEQTRAK (2026-12-20), USB, OS 2.00.** Identity reply
+  `F0 7E 7F 06 02 43 00 41 64 06 0A 00 00 7F F7`. USB SysEx transmit was already on.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `index.html` | The current page: plain HTML table, one row per track, all values live |
+| `docs/feasibility.md` | Feasibility study |
+| `.claude/launch.json` | Local server: `python3 -m http.server 8737 --bind 127.0.0.1` |
+
+Run locally: start the server (`python3 -m http.server 8737 --bind 127.0.0.1` in this folder) and
+open http://127.0.0.1:8737/ in **Chrome**. Chrome remembers the MIDI permission there; opening
+`index.html` as a file works too but asks for permission on every reload. Safari has no Web MIDI.
+The live site is https://woodypianoshack.github.io/seqtrak-gui/ (updates a minute or two after a push).
+
+## Protocol sources (local, in the sibling repo)
+
+Yamaha docs live in `../resources/SEQTRAK_resources/reference/yamaha-docs/` (copyrighted, never copy
+them into this repo).
+
+- `SEQTRAK_data_list_En_D0.md`: MIDI Data Format p.111–116, Bank/Program table p.117–118, Parameter
+  Base Address p.119, Bulk Dump blocks p.120–121, Parameter Change tables p.122–161, Effect Type List
+  p.61 (effect name ↔ type MSB/LSB), Effect Parameters p.64. Each page starts with `<!-- page N -->`.
+- `SEQTRAK_user_guide_En_D0.md`: operations; chapter 14 is the app, 15 connections, 16 settings.
+- `data/sounds.json` in that repo: all 2,424 preset sounds `[engine, category, number, name]`.
+- The sibling repo's `CLAUDE.md` and `docs/controls-layout.md` give the panel's control names; use them.
+
+## Protocol essentials
+
+- SysEx header `F0 43 <n> 7F 1C [bh bl] 0C ah am al … F7`; n = 1x Parameter Change, 3x Parameter
+  Request, 0x Bulk Dump (with byte count and checksum), 2x Dump Request.
+- Identity Request `F0 7E 7F 06 01 F7`; reply family `64 06`.
+- Parts p = 0–10: Kick, Snare, Clap, Hat 1, Hat 2, Perc 1, Perc 2, Synth 1, Synth 2, DX, Sampler.
+- USB SysEx transmit is **off by default**: System `00 00 10` = 01 turns it on.
+- Found on the device: names (sound `31 0p 00`, project `30 40 00`, sample `50 eA 00`) are 7-bit
+  encoded: in each group of 8 bytes the first holds the top bit of the next 7. Sound block `31 0p 00`
+  byte `65` = engine (1 Drum, 2 Synth, 4 DX, 5 Sampler), byte `67` = category number (order as in
+  sounds.json). Bulk checksum covers Model ID `0C` + address + data, **not** the byte count (the Data
+  List is wrong here). Byte count = bytes from `0C` to the end of the data.
+- Found on the device: pressing a track button sends Parameter Change `01 10 27` = track 0–10;
+  Parameter Request `01 10 27` returns the selected track. Turning SOUND sends CC0 = 63, CC32 = 0 and a
+  Program Change on the track's channel (track 0 = channel 1), no SysEx. Dump Request `11 02 tt`
+  returns one track's sound (`11 02 tt` … `12 02 tt`). Tempo `30 40 76` = 2 bytes MSB-first, 00 78 = 120.
+- Found on the device (2026-12-20): a sound change is answered in about 15 ms, already with the new sound, so
+  the page asks at once (no delay). The FX knob in SINGLE mode sends Parameter Change `31 2t 00` mm ll (the
+  track's new Single effect type; `31 2t 02` and `31 2t 43` follow); in MASTER mode it changes `30 43 00`
+  (Master Effect 1). Reverb send = CC91, Delay send = CC94, on the track's channel. Block `31 1t 00`:
+  byte 19 reverb send, 1A delay send, 29 bit 0 = Single effect on/off. Insertion B `31 3t` is always
+  LP-HP FILTER.
+- Sampler: 7 samples, one per Synth key. Dump `11 02 0A` also returns `50 kA 00` (k = key 0-6): bytes
+  00-57 the sample name (7-bit encoded). The Sampler's own name in `31 0A 00` is empty. Pressing a Synth key
+  sends `01 10 28` and `01 10 2C` = k. A sample change sends CC0 = 62, CC32, Program Change on channel k
+  (the key, not the Sampler's channel), so it must not be read as a sound change of track k.
+- Pitch, Pan, Volume (Sound Design page 1), found on the device: track Volume `30 5t 00` (0-127) and Pan
+  `30 5t 01` (40 = C), read with Parameter Requests; the knobs send CC7 and CC10 on the track's channel.
+  Drum Pitch = Note Shift `31 1t 1C` (40 = 0, -24..+24), knob sends CC25. Synth 1, Synth 2 and DX have no
+  Pitch: knob 2 is MONO/POLY/CHORD (CC26). On the Sampler the three knobs are per key: Parameter Changes
+  `41 kA 4F` (Coarse Tune), `41 kA 0B` (Pan), `41 kA 2E` (Element Level); no CCs.
+- Sound Design page 2 (Attack, Decay, Filter, Resonance), found on the device: tracks send CC73, CC75,
+  CC74, CC71 on their channel. Attack/Decay are offsets (40 = 0, -64..+63) in `31 1t`: drums `2C`/`2D`,
+  Synth 1/2 `2C`/`00` (AEG Decay/Release Offset), DX `01`/`02` (Carrier Attack/Decay Offset); CC
+  value = stored value. Filter and Resonance are the track's fixed DJ-style LP-HP FILTER (Insertion B
+  `31 3t`): bytes 03-04 cutoff 0-512 (shown -256..+256: below 0 LPF, 0 Thru, above 0 HPF), byte 06
+  resonance 0-127 (16 = 0 dB, 0.375 dB a step). CC71 = stored resonance, but CC74 is not the stored
+  cutoff (CC 81 ↔ 341), so the page asks Parameter Request `31 3t 03` (answer: 2 bytes). The Sampler's
+  Filter/Resonance are per track too (CC74/71 on channel 10); its Attack/Decay are per key: Parameter
+  Changes `41 kA 33` (AEG Attack Time) and `41 kA 37` (AEG Release Time; in Trigger mode the knob is
+  Decay 1 Time `41 kA 34`, not seen on the device yet).
+- Sound Design page 3: Reverb send, Delay send, EQ High, EQ Low. "OTHER" on the device is only the
+  index light for any parameter without its own light, not a parameter. Tracks: EQ High/Low = CC20/CC21,
+  stored at `31 1t 4D`/`48` (28-58 hex, -12..+12 dB, 0.5 dB a step). Sampler: per key, Parameter
+  Changes `42 kA 39` (EQ 2 Gain = High) and `42 kA 36` (EQ 1 Gain = Low), 20-60 hex, 0.375 dB a step.
+- Still undocumented: pattern note data (the official app's `PianoRollSysEx` messages). The official
+  app is `/Applications/SEQTRAK.app` (Unity/IL2CPP).
+
+## Conventions
+
+- Plain HTML/CSS/JavaScript, no build step, no framework; keep pages self-contained.
+- **Read-only.** The page only sends requests that read (Identity, Parameter Request, Dump Request).
+  The one exception is the USB SysEx-out setting (`00 00 10`), and only behind an explained button.
+- Unofficial fan project, not affiliated with Yamaha: keep that disclaimer in README and on the page
+  (left off the page for now at the user's request: put it back before the page goes public).
+- Show names exactly as the SEQTRAK sends them or as Yamaha's tables write them: no trimming or
+  rewriting (extra logic can be buggy).
+- Ask the user before committing or pushing.
+- **Before every push, update the documentation** (this file and README.md) so it matches what is
+  being pushed (the user's rule, 2026-12-20).
+
+## Privacy
+
+- Never write the owner's real name, contact details or health details into any file, commit message or
+  git author; say "the user" or "the owner". Commits use the anonymous GitHub noreply identity set in this
+  repo's git config. The git history was restarted from one clean commit on 2026-12-20.

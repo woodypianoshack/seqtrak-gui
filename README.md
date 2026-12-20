@@ -1,0 +1,30 @@
+# seqtrak-gui
+
+A large-text, accessible browser viewer for the Yamaha SEQTRAK groovebox: an external screen that shows
+what the device is doing. It does not change anything on the device. It connects over
+USB-C or Bluetooth MIDI with the Web MIDI API, so there is nothing to install.
+
+**Use it:** https://woodypianoshack.github.io/seqtrak-gui/ in Chrome, with the SEQTRAK plugged in.
+
+Status: early steps. The page is plain HTML: a table with one row per track showing the sound
+category and sound name, Pitch, Pan, Volume, Attack, Decay, Filter, Resonance, the effect, the
+reverb/delay send levels and EQ High/Low, with the selected track in bold. For the Sampler track,
+the values that belong to each sample are listed per Synth key. Everything updates live as you turn
+the knobs. Tested on a real SEQTRAK over USB. Styling and large-text controls come later. See
+[docs/feasibility.md](docs/feasibility.md).
+
+## Try it locally
+
+```bash
+python3 -m http.server 8737 --bind 127.0.0.1
+```
+
+Then open http://127.0.0.1:8737/ in Chrome, plug in the SEQTRAK with a USB-C cable that carries data,
+and allow MIDI access when Chrome asks (it remembers your answer). The page connects by itself; press
+**Connect SEQTRAK** if the SEQTRAK was plugged in after the page opened. Opening `index.html` as a file
+also works, but Chrome then asks for permission on every reload.
+
+Works in Chrome, Edge or Firefox on a computer, and in Chrome on Android. Safari and iPhone need a
+Web MIDI browser app.
+
+Unofficial fan project. Not affiliated with or endorsed by Yamaha.
