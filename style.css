@@ -12,3 +12,8 @@ th, td {
   padding-right: 0.6em;
   white-space: nowrap;    /* keep each name on one line */
 }
+
+/* Fainter lines, so the values stand out more than the grid */
+table, th, td {
+  border-color: darkgray;
+}

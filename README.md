@@ -7,7 +7,7 @@ USB-C or Bluetooth MIDI with the Web MIDI API, so there is nothing to install.
 **Use it:** https://woodypianoshack.github.io/seqtrak-gui/ in Chrome, with the SEQTRAK plugged in.
 
 Status: early steps. The page is plain tables on a parchment background (`index.html` is the
-content, `style.css` the few looks plain HTML cannot do (single cell borders, cell spacing, no wrapping), `seqtrak.js` the script), with:
+content, `style.css` the few looks plain HTML cannot do (single faint cell borders, cell spacing, no wrapping), `seqtrak.js` the script), with:
 The SELECTED TRACK, PATTERNS and ALL TRACKS tables start with **#**, the track number 1-11, which is also the track's MIDI channel
 (Kick = 1 ... Sampler = 11).
 

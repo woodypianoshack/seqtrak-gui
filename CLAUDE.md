@@ -19,8 +19,8 @@ dark mode.
   `index.html` uses standard HTML only: `<body bgcolor="antiquewhite">` and tables with only
   `border="1"` (no other attributes); elements `table`, `tr`, `th`, `td`, `h3`, `p`, `br` (between the
   SELECTED TRACK tables) and `strong` for the selected row. `style.css` is kept tiny: **only what plain
-  HTML cannot do** (the user's rule, 2026-12-20). For now: single 1px black cell borders
-  (border-collapse), horizontal cell padding (0.6em left and right) and no wrapping in cells (nowrap). All script is in `seqtrak.js`. No accessibility controls yet: the user wants baby steps
+  HTML cannot do** (the user's rule, 2026-12-20). For now: single 1px cell borders
+  (border-collapse) in a fainter darkgray, horizontal cell padding (0.6em left and right) and no wrapping in cells (nowrap). All script is in `seqtrak.js`. No accessibility controls yet: the user wants baby steps
   and reads the files themselves.
   Column names use Yamaha's terms in normal sentence case (e.g. FX level, High pass, EQ High). A
   Connect button and, under `<h3>` headings:
@@ -57,7 +57,7 @@ dark mode.
 | Path | What it is |
 |---|---|
 | `index.html` | The current page's layout only: headings and the SELECTED TRACK, PATTERNS, ALL TRACKS and MASTER tables (one element per line, 2 spaces per level) |
-| `style.css` | Only what plain HTML cannot do: single cell borders, horizontal cell padding, no wrapping (2026-12-20) |
+| `style.css` | Only what plain HTML cannot do: single fainter (darkgray) cell borders, horizontal cell padding, no wrapping (2026-12-20) |
 | `seqtrak.js` | All the script (Web MIDI, requests, decoding, live updates), loaded at the end of the body (2026-12-20). `onMessage` passes each message to `onBulk`, `onSelect`, `onEffectChange`, `onSoundSetting`, `onPatternChange` (SysEx) or `onKnob`, `onMasterSlider`, `onProjectLoad`, `onPlay`, `onSoundChange` (channel messages). Lines up to 120 characters, 2-space indent |
 | `docs/feasibility.md` | Feasibility study |
 | `.claude/launch.json` | Local server: `python3 -m http.server 8737 --bind 127.0.0.1` |
