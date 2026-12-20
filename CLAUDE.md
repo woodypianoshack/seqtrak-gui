@@ -128,6 +128,11 @@ them into this repo).
   CC list): not yet seen on the device (two tries, the page button press sent `01 10 31` 00 and the
   sliders still sent CC105/106). The stored parameter address differs per effect type, so the page
   shows the slider (CC) values only. Unknown: `01 10 1E`, `01 10 2E`, `01 10 31`.
+- Project switch (found on the device, 2026-12-20): no project-number message seen reliably. Loading a
+  project sends All Sound Off (CC120 = 0) on channels 1-11, then a burst of undocumented `01 1t 39`,
+  `01 10 2D`, `01 10 2E` Parameter Changes (once also `01 10 26` 01). The page re-reads everything
+  (`readAll`, the same requests as on connect) 300 ms after CC120 on channel 11; stopping playback
+  may send CC120 too, which only causes a harmless re-read.
 - Selected Synth key: Parameter Request `01 10 2C` returns it (and pressing a key sends it).
 - Still undocumented: pattern note data (the official app's `PianoRollSysEx` messages). The official
   app is `/Applications/SEQTRAK.app` (Unity/IL2CPP).

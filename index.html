@@ -372,6 +372,13 @@ function onMessage(event) {
   if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 10 && d[1] === 91) setCell(d[0] & 0x0F, 12, String(d[2]));
   if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 10 && d[1] === 94) setCell(d[0] & 0x0F, 13, String(d[2]));
 
+  // Loading another project silences everything: All Sound Off (CC120) on channels 1 - 11, the last on channel 11.
+  // Then read everything again (wait a moment, in case several come at once; stopping playback sends them too).
+  if (d[0] === 0xBA && d[1] === 120) {
+    clearTimeout(readAgain);
+    readAgain = setTimeout(readAll, 300);
+  }
+
   // A sound change is Bank Select (CC0, CC32) then Program Change, on channel tt for track tt.
   // A Sampler sample change comes on channel k (the Synth key) with CC0 = 62, so then ask for the Sampler.
   // The SEQTRAK answers in about 15 ms.
@@ -379,6 +386,7 @@ function onMessage(event) {
   if (d[0] >> 4 === 0xC && (d[0] & 0x0F) <= 10) askSound(bank[d[0] & 0x0F] === 62 ? 10 : d[0] & 0x0F);
 }
 const bank = [];
+let readAgain = null;
 
 // Connect when the page opens. Chrome asks for MIDI permission the first time only.
 // Press the button if the SEQTRAK was plugged in after the page opened.
@@ -395,6 +403,12 @@ async function connect() {
   }
   input.onmidimessage = onMessage;
   status.textContent = "Connected.";
+  readAll();
+}
+
+// Ask for everything the page shows. The master slider values are only sent when a slider moves, so they go back to "?".
+function readAll() {
+  for (let col = 2; col < 7; col++) master.cells[col].textContent = "?";
   askSelected();
   askMaster();
   for (let t = 0; t < 11; t++) setTimeout(() => { if (t < 10) askVolumeAndPan(t); askSound(t); }, t * 150);   // one track at a time

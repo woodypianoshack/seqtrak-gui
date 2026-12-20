@@ -16,7 +16,7 @@ Status: early steps. The page is plain HTML, the browser's default look with def
 - **MASTER**: one table with the master effect's category and type, and the touch slider values (FX LEVEL,
   parameters 2 and 3, HIGH PASS, REPEATER) once you move a slider.
  Everything updates live as you turn
-the knobs. Tested on a real SEQTRAK over USB. Styling and large-text controls come later. See
+the knobs, and the page reads everything again when you load another project. Tested on a real SEQTRAK over USB. Styling and large-text controls come later. See
 [docs/feasibility.md](docs/feasibility.md).
 
 ## Try it locally
