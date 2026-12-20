@@ -20,7 +20,16 @@ dark mode.
   `border="1"` (no other attributes); elements `table`, `tr`, `th`, `td`, `h3`, `p`, `small` and `a` (the disclaimer), `br` (between the
   SELECTED TRACK tables) and `strong` for the selected row. `style.css` is kept tiny: **only what plain
   HTML cannot do** (the user's rule, 2026-12-20). For now: single 1px cell borders
-  (border-collapse) in a fainter darkgray, horizontal cell padding (0.6em left and right) and no wrapping in cells (nowrap). All script is in `seqtrak.js`. No accessibility controls yet: the user wants baby steps
+  (border-collapse) in a fainter darkgray, horizontal cell padding (0.6em left and right), no wrapping in cells (nowrap) and
+  the system sans-serif font (`font-family: system-ui, sans-serif`; no font file to download).
+  Value bars (2026-12-20): the 12 value columns (Pitch, Pan, Volume, Attack, Decay, EQ High, EQ Low, Filter,
+  Resonance, FX level, Reverb send, Delay send) show a bar: in ALL TRACKS only the bar, in SELECTED TRACK
+  the bar with the exact value under it. `meterHtml` in `seqtrak.js` builds it from the shown text and `METER_RANGES`
+  (Sampler keys: `SAMPLER_KEY_RANGES`); a `.bar` box (gainsboro, gray border) with a dimgray `.fill`;
+  bipolar ranges (below and above 0) have a black `.zero` line and fill from it. Custom bar chosen over
+  native `<meter>` (which cannot fill from the centre and is coloured green by Chrome). The MASTER sliders (FX level,
+  Parameter 2, Parameter 3, High pass, Repeater, 0-127) show the bar then the value once moved (`barHtml`). The value is on its own line
+  under the bar (`.value`, min 5em wide, tabular digits; bar cells centred) so columns keep their width. All script is in `seqtrak.js`. No accessibility controls yet: the user wants baby steps
   and reads the files themselves.
   Column names use Yamaha's terms in normal sentence case (e.g. FX level, High pass, EQ High). A
   Connect button and, under `<h3>` headings:
@@ -29,8 +38,9 @@ dark mode.
     the Sampler); Filter/Resonance/Effect category/Effect/FX level/Reverb send/Delay send (per track). For the Sampler they show the sample on the selected Synth key
     only, with a line "Sampler: Synth key k" above them.
   - **PATTERNS** (below SELECTED TRACK): a line "Tempo n   Swing n   Playing/Stopped", then one row per
-    track: #, Track, Sound (as in ALL TRACKS; on the Sampler the selected Synth key's sample), Pattern (1-6), Length (steps of the selected pattern), Mute, Solo, Playing (the note
-    name while the track sounds, e.g. C3; kept at least 150 ms so drum hits are visible).
+    track: #, Track, Sound (as in ALL TRACKS; on the Sampler the selected Synth key's sample), Pattern (1-6), Length (steps of the selected pattern), Mute and Solo (a centred dimgray filled circle ● when on,
+    empty when off), Notes (the note name while the track sounds, e.g. C3; kept at least 150 ms so drum
+    hits are visible).
   - The **#** column (first in SELECTED TRACK, PATTERNS and ALL TRACKS) is the track number 1-11, which
     is also its MIDI channel (Kick 1 ... Sampler 11).
   - **ALL TRACKS**: one row per track, columns in the same order as SELECTED TRACK: #, Track, Category,
@@ -57,7 +67,7 @@ dark mode.
 | Path | What it is |
 |---|---|
 | `index.html` | The current page's layout only: headings and the SELECTED TRACK, PATTERNS, ALL TRACKS and MASTER tables (one element per line, 2 spaces per level) |
-| `style.css` | Only what plain HTML cannot do: single fainter (darkgray) cell borders, horizontal cell padding, no wrapping (2026-12-20) |
+| `style.css` | Only what plain HTML cannot do: single fainter (darkgray) cell borders, horizontal cell padding, no wrapping, system sans-serif font, value bars (2026-12-20) |
 | `seqtrak.js` | All the script (Web MIDI, requests, decoding, live updates), loaded at the end of the body (2026-12-20). `onMessage` passes each message to `onBulk`, `onSelect`, `onEffectChange`, `onSoundSetting`, `onPatternChange` (SysEx) or `onKnob`, `onMasterSlider`, `onProjectLoad`, `onPlay`, `onSoundChange` (channel messages). Lines up to 120 characters, 2-space indent |
 | `docs/feasibility.md` | Feasibility study |
 | `.claude/launch.json` | Local server: `python3 -m http.server 8737 --bind 127.0.0.1` |
@@ -66,6 +76,17 @@ Run locally: start the server (`python3 -m http.server 8737 --bind 127.0.0.1` in
 open http://127.0.0.1:8737/ in **Chrome**. Chrome remembers the MIDI permission there; opening
 `index.html` as a file works too but asks for permission on every reload. Safari has no Web MIDI.
 The live site is https://woodypianoshack.github.io/seqtrak-gui/ (updates a minute or two after a push).
+
+## Protocol reference: seqtrak-docs (consult it first)
+
+Before any protocol work, read the community protocol reference **seqtrak-docs**: the sibling folder
+`../seqtrak-docs` next to this repo, cloned from https://github.com/jaeggerr/seqtrak-docs (MIT licence,
+written for LLMs: start with its `AGENTS.md`; tables in `docs/`, CSV in `data/`, e.g. `data/parameters.csv`
+has every address with range, default and display range, plus a hardware-verified column). Refer to it;
+do not copy its content into this repo. Where it disagrees with our own findings on the device, say so.
+Not used by the page yet but useful (from its live-state table, `01 10 xx`): `15` CurrentProject 0-7
+(verified there), `16` CurrentProjectName, `02` Battery 0-100, `1E` EffectModeSelect (our unknown),
+`20` SequencerStatus, `01 1p 39` PatternKnobMode.
 
 ## Protocol sources (local, in the sibling repo)
 

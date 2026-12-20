@@ -17,3 +17,55 @@ th, td {
 table, th, td {
   border-color: darkgray;
 }
+
+/* A modern sans-serif font: the computer's own system font (no font file to download) */
+body {
+  font-family: system-ui, sans-serif;
+}
+
+/* METERS (value bars): a light box, all the same size so the columns line up */
+.bar {
+  display: inline-block;
+  position: relative;
+  width: 4em;
+  height: 0.8em;
+  background-color: gainsboro;
+  border: 1px solid gray;
+  vertical-align: middle;
+}
+
+/* The value: a dark fill (the script sets where it starts and how wide it is) */
+.bar .fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background-color: dimgray;
+}
+
+/* The 0 line of a bipolar bar (Pan, Pitch, EQ ...): negative values fill to its left, positive to its right */
+.bar .zero {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 1px;
+  background-color: black;
+}
+
+/* The exact value under a bar (SELECTED TRACK, MASTER): its own line, wide enough for the longest value
+   ("41.625 dB") and with same-width digits, so the columns do not change width when the value changes */
+.value {
+  display: block;
+  min-width: 5em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cells with a bar: bar and value centred */
+td:has(.bar) {
+  text-align: center;
+}
+
+/* Mute and Solo in PATTERNS: the circle centred, in the same dark grey as the bars */
+td.onoff {
+  text-align: center;
+  color: dimgray;
+}

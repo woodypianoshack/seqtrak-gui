@@ -99,11 +99,60 @@ function askSound(t) {
 // The selected track's row is shown in <strong>.
 // A text with several lines (the Sampler's samples) gets a <br> between the lines.
 const texts = TRACKS.map(name => [name, ...Array(16).fill("?")]);
+// METERS: the value columns also show a bar, so the page can be scanned at a glance.
+// Range of each column [lowest, highest] as the page shows the value (see the Data List):
+// a range from below 0 to above 0 is drawn from the centre (bipolar), any other from the left.
+const METER_RANGES = {
+  3: [-24, 24],          // Pitch, semitones
+  4: [-63, 63],          // Pan, L63 ... C ... R63
+  5: [0, 127],           // Volume
+  6: [-64, 63],          // Attack, an offset on the tracks (0 - 127 on the Sampler's keys, see below)
+  7: [-64, 63],          // Decay, the same
+  8: [-12, 12],          // EQ High, dB
+  9: [-12, 12],          // EQ Low, dB
+  10: [-256, 256],       // Filter: below 0 low pass, above 0 high pass
+  11: [-6, 41.625],      // Resonance, dB (stored 0 - 127, 16 = 0 dB, 0.375 dB a step)
+  14: [0, 127],          // FX level
+  15: [0, 127],          // Reverb send
+  16: [0, 127],          // Delay send
+};
+const SAMPLER_KEY_RANGES = { 6: [0, 127], 7: [0, 127] };   // Attack and Decay times of a Sampler key
+
+// The number behind a shown value: "C" = 0, "L20" = -20, "R20" = 20, "+4 dB" = 4. "?" and "-" have none.
+function meterValue(text) {
+  if (text === "C") return 0;
+  if (/^[LR]\d+$/.test(text)) return (text[0] === "L" ? -1 : 1) * Number(text.slice(1));
+  const value = parseFloat(text);
+  return Number.isNaN(value) ? null : value;
+}
+
+// The bar for one value of column col of track t, as HTML: a box with a dark fill. A range from below 0 to
+// above 0 (bipolar) has a line at 0 and fills from there; any other fills from the left. Empty if no bar.
+function meterHtml(t, col, text) {
+  return barHtml((t === 10 && SAMPLER_KEY_RANGES[col]) || METER_RANGES[col], text);
+}
+function barHtml(range, text) {
+  const value = meterValue(text);
+  if (!range || value === null) return "";
+  const [low, high] = range;
+  const percent = v => Math.min(100, Math.max(0, (v - low) / (high - low) * 100));
+  const bipolar = low < 0 && high > 0;
+  const from = bipolar ? percent(0) : 0, to = percent(value);
+  const fill = `<span class="fill" style="left: ${Math.min(from, to)}%; width: ${Math.abs(to - from)}%"></span>`;
+  return `<span class="bar">${fill}${bipolar ? `<span class="zero" style="left: ${from}%"></span>` : ""}</span>`;
+}
+function escapeHtml(text) {
+  const span = document.createElement("span");
+  span.textContent = text;
+  return span.innerHTML;
+}
+
 function setCell(t, col, text) {
   texts[t][col] = text;
   const cell = tracks.rows[t + 1].cells[col + 1];   // cell 0 is the track number
-  cell.textContent = text;
-  cell.innerHTML = cell.innerHTML.replaceAll("\n", "<br>");
+  // ALL TRACKS shows only the bar in the value columns; a text with several lines (the Sampler's keys)
+  // gets one line each, with a <br> between them.
+  cell.innerHTML = text.split("\n").map(line => meterHtml(t, col, line) || escapeHtml(line)).join("<br>");
   if (t === selected) cell.innerHTML = "<strong>" + cell.innerHTML + "</strong>";
   if (t === selected) showSelectedTable();
   if (col === 2) showPatternRow(t);
@@ -124,6 +173,7 @@ function showSelected(t) {
 // PATTERNS: per track the sound (as in ALL TRACKS; on the Sampler the selected Synth key's sample),
 // the selected pattern (0-5, shown 1-6), the length in steps of each of the 6 patterns,
 // mute, and the note it is playing. Solo is one track or none. The selected track's row is in <strong>.
+const DOT = "\u25CF";   // a filled circle, shown for Mute and Solo when on
 let selectedKey = 0;   // the Sampler's selected Synth key, 0-6
 const pattern = [];
 const lengths = TRACKS.map(() => []);
@@ -140,12 +190,13 @@ function showPatternRow(t) {
   const values = [String(t + 1), TRACKS[t], sounds.length === 7 ? sounds[selectedKey] : sounds[0],
     p === undefined ? "?" : String(p + 1),
     lengths[t][p] === undefined ? "?" : String(lengths[t][p]),
-    muted[t] ? "Mute" : "", solo === t + 1 ? "Solo" : "", playingNote[t] || ""];
+    muted[t] ? DOT : "", solo === t + 1 ? DOT : "", playingNote[t] || ""];
   const row = patterns.rows[t + 1];
   row.innerHTML = "";
-  for (const value of values) {
+  for (const [i, value] of values.entries()) {
     const cell = row.insertCell();
     cell.textContent = value;
+    if (i === 5 || i === 6) cell.className = "onoff";   // Mute and Solo
     if (t === selected) cell.innerHTML = "<strong>" + cell.innerHTML + "</strong>";
   }
 }
@@ -170,7 +221,10 @@ function showSelectedTable() {
     if (i === 0) values[0].textContent = String(selected + 1);
     part.forEach((col, j) => {
       const lines = texts[selected][col].split("\n");
-      values[first + j].textContent = lines.length === 7 ? lines[selectedKey] : lines[0];
+      const line = lines.length === 7 ? lines[selectedKey] : lines[0];
+      // SELECTED TRACK shows the bar, then the exact value
+      const bar = meterHtml(selected, col, line);
+      values[first + j].innerHTML = bar ? `${bar}<span class="value">${escapeHtml(line)}</span>` : escapeHtml(line);
     });
   });
 }
@@ -471,7 +525,9 @@ function onKnob(d) {
 // In SINGLE mode the sliders send CC107 - 109 on the track's channel instead.
 const MASTER_SLIDERS = { 102: 2, 103: 3, 104: 4, 105: 5, 106: 6 };
 function onMasterSlider(d) {
-  if (d[0] === 0xB0 && MASTER_SLIDERS[d[1]]) master.cells[MASTER_SLIDERS[d[1]]].textContent = String(d[2]);
+  if (d[0] === 0xB0 && MASTER_SLIDERS[d[1]]) {
+    master.cells[MASTER_SLIDERS[d[1]]].innerHTML = `${barHtml([0, 127], String(d[2]))}<span class="value">${d[2]}</span>`;   // bar, value below
+  }
 }
 
 // Loading another project silences everything: All Sound Off (CC120) on channels 1 - 11, the last on channel 11.

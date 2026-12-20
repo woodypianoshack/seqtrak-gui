@@ -16,9 +16,10 @@ The SELECTED TRACK, PATTERNS and ALL TRACKS tables start with **#**, the track n
   (Filter, Resonance, the effect category, effect and its FX level, reverb/delay sends). For the
   Sampler, the sample on the selected Synth key.
 - **PATTERNS**: tempo, swing and whether the SEQTRAK is playing, then one row per track with the
-  sound (on the Sampler, the sample on the selected Synth key), the selected pattern (1-6), its length in steps, mute, solo, and the note the track is playing.
+  sound (on the Sampler, the sample on the selected Synth key), the selected pattern (1-6), its length in steps, mute and solo (● when on), and Notes: the note the track is playing.
 - **ALL TRACKS**: the same values, one row per track and in the same order, with the selected track
-  in bold. For the Sampler track, the values that belong to each sample are listed per Synth key.
+  in bold. Value columns show a bar instead of the number (SELECTED TRACK shows the bar with the
+  number under it); values around zero (Pan, Pitch, EQ, Filter) fill from a centre line. For the Sampler track, the values that belong to each sample are listed per Synth key.
 - **MASTER**: one table with the master effect's category and type, and the touch slider values (FX LEVEL,
   parameters 2 and 3, HIGH PASS, REPEATER) once you move a slider.
  Everything updates live as you turn
