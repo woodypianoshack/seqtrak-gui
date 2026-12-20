@@ -6,10 +6,16 @@ USB-C or Bluetooth MIDI with the Web MIDI API, so there is nothing to install.
 
 **Use it:** https://woodypianoshack.github.io/seqtrak-gui/ in Chrome, with the SEQTRAK plugged in.
 
-Status: early steps. The page is plain HTML: a table with one row per track showing the sound
-category and sound name, Pitch, Pan, Volume, Attack, Decay, Filter, Resonance, the effect, the
-reverb/delay send levels and EQ High/Low, with the selected track in bold. For the Sampler track,
-the values that belong to each sample are listed per Synth key. Everything updates live as you turn
+Status: early steps. The page is plain HTML, the browser's default look with default table borders, with:
+- **SELECTED TRACK**: four small tables with the selected track's values on their own (for the Sampler, the
+  sample on the selected Synth key).
+- **ALL TRACKS**: one row per track with the sound category and sound name, Pitch, Pan, Volume,
+  Attack, Decay, Filter, Resonance, the effect category and effect, the reverb/delay send levels and
+  EQ High/Low, with the selected track in bold. For the Sampler track, the values that belong to
+  each sample are listed per Synth key.
+- **MASTER**: one table with the master effect's category and type, and the touch slider values (FX LEVEL,
+  parameters 2 and 3, HIGH PASS, REPEATER) once you move a slider.
+ Everything updates live as you turn
 the knobs. Tested on a real SEQTRAK over USB. Styling and large-text controls come later. See
 [docs/feasibility.md](docs/feasibility.md).
 

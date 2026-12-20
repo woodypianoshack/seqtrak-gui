@@ -6,9 +6,34 @@
 </head>
 <body>
 <p><button id="connect">Connect SEQTRAK</button> <span id="status">Not connected.</span></p>
-<table border="1" rules="all">
-<thead><tr><th>Track</th><th>Category</th><th>Sound</th><th>Pitch</th><th>Pan</th><th>Volume</th><th>Attack</th><th>Decay</th><th>Filter</th><th>Resonance</th><th>Effect</th><th>Reverb send</th><th>Delay send</th><th>EQ High</th><th>EQ Low</th></tr></thead>
-<tbody id="rows"></tbody>
+<h3>SELECTED TRACK</h3>
+<p id="key"></p>
+<table border="1" id="part1">
+<tr><th>Track</th><th>Category</th><th>Sound</th></tr>
+<tr><td></td><td></td><td></td></tr>
+</table>
+<table border="1" id="part2">
+<tr><th>Pitch</th><th>Pan</th><th>Volume</th></tr>
+<tr><td></td><td></td><td></td></tr>
+</table>
+<table border="1" id="part3">
+<tr><th>Attack</th><th>Decay</th><th>Filter</th><th>Resonance</th></tr>
+<tr><td></td><td></td><td></td><td></td></tr>
+</table>
+<table border="1" id="part4">
+<tr><th>Effect category</th><th>Effect</th><th>Reverb send</th><th>Delay send</th><th>EQ High</th><th>EQ Low</th></tr>
+<tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+
+<h3>ALL TRACKS</h3>
+<table border="1" id="tracks">
+<tr><th>Track</th><th>Category</th><th>Sound</th><th>Pitch</th><th>Pan</th><th>Volume</th><th>Attack</th><th>Decay</th><th>Filter</th><th>Resonance</th><th>Effect category</th><th>Effect</th><th>Reverb send</th><th>Delay send</th><th>EQ High</th><th>EQ Low</th></tr>
+</table>
+
+<h3>MASTER</h3>
+<table border="1">
+<tr><th>Effect category</th><th>Effect</th><th>FX LEVEL (parameter 1)</th><th>Parameter 2</th><th>Parameter 3</th><th>HIGH PASS</th><th>REPEATER</th></tr>
+<tr id="master"><td>?</td><td>?</td><td>?</td><td>?</td><td>?</td><td>?</td><td>?</td></tr>
 </table>
 
 <script>
@@ -18,60 +43,73 @@ const DRUM = ["Kick", "Snare", "Rim", "Clap", "Snap", "Closed HiHat", "Open HiHa
 const SYNTH = ["Bass", "Synth Lead", "Piano", "Keyboard", "Organ", "Pad", "Strings", "Brass", "Woodwind",
   "Guitar", "World", "Mallet", "Bell", "Rhythmic", "SFX"];
 const CATEGORIES = { 1: DRUM, 2: SYNTH, 4: SYNTH };   // by engine: 1 Drum, 2 Synth, 4 DX
-// Effect names by type MSB LSB (Data List, Effect Type List).
+// Effect categories and names by type MSB LSB (Data List, Effect Type List).
 const EFFECTS = {
-  "00 00": "No effect", "01 02": "SPX HALL", "01 12": "SPX ROOM", "01 30": "SPX STAGE",
-  "0D 50": "EARLY REFLECTION", "01 50": "GATED REVERB", "01 58": "REVERSE REVERB", "01 03": "HD HALL",
-  "01 13": "HD ROOM", "01 21": "HD PLATE", "01 00": "REV-X HALL", "01 10": "REV-X ROOM", "01 01": "R3 HALL",
-  "01 11": "R3 ROOM", "01 20": "R3 PLATE", "01 40": "SPACE SIMULATOR", "02 00": "CROSS DELAY",
-  "02 10": "TEMPO CROSS DELAY", "02 20": "TEMPO DELAY MONO", "02 28": "TEMPO DELAY STEREO",
-  "02 30": "CONTROL DELAY", "02 40": "DELAY LR", "02 50": "DELAY LCR", "02 60": "ANALOG DELAY RETRO",
-  "02 68": "ANALOG DELAY MODERN", "0C 28": "CONTROL FILTER", "0D 29": "VCM MINI FILTER",
-  "0D 2F": "LP-HP FILTER", "08 00": "VCM COMPRESSOR 376", "08 10": "CLASSIC COMPRESSOR",
-  "08 20": "MULTI BAND COMP", "08 30": "UNI COMP DOWN", "08 38": "UNI COMP UP", "08 40": "PARALLEL COMP",
-  "07 00": "AMP SIMULATOR 1", "07 10": "AMP SIMULATOR 2", "07 20": "COMP DISTORTION",
-  "07 30": "COMP DISTORTION DELAY", "07 40": "US COMBO", "07 41": "JAZZ COMBO", "07 42": "US HIGH GAIN",
-  "07 43": "BRITISH LEAD", "07 44": "MULTI FX", "07 45": "SMALL STEREO", "07 46": "BRITISH COMBO",
-  "07 47": "BRITISH LEGEND", "0B 00": "LO-FI", "0B 10": "NOISY", "0B 20": "DIGITAL TURNTABLE",
-  "0B 30": "BIT CRUSHER", "0D 28": "WAVE FOLDER", "03 00": "G CHORUS", "03 10": "2 MODULATOR",
-  "03 20": "SPX CHORUS", "03 30": "SYMPHONIC", "03 40": "ENSEMBLE DETUNE", "04 00": "VCM FLANGER",
-  "04 10": "CLASSIC FLANGER", "04 20": "TEMPO FLANGER", "04 30": "DYNAMIC FLANGER",
-  "04 08": "CONTROL FLANGER", "05 00": "VCM PHASER MONO", "05 10": "VCM PHASER STEREO",
-  "05 20": "TEMPO PHASER", "05 30": "DYNAMIC PHASER", "05 18": "CONTROL PHASER", "06 00": "AUTO PAN",
-  "06 10": "TREMOLO", "0A 00": "VCM AUTO WAH", "0A 10": "VCM TOUCH WAH", "0A 20": "VCM PEDAL WAH",
-  "0C 00": "RING MODULATOR", "0C 10": "DYNAMIC RING MODULATOR", "0C 38": "SPIRALIZER P",
-  "0C 39": "TEMPO SPIRALIZER P", "0C 3A": "SPIRALIZER F", "0C 3B": "TEMPO SPIRALIZER F",
-  "0C 60": "TECH MODULATION", "06 20": "ROTARY SPEAKER 1", "06 30": "ROTARY SPEAKER 2",
-  "0C 20": "DYNAMIC FILTER", "0C 30": "AUTO SYNTH", "0C 40": "ISOLATOR", "0C 50": "SLICE",
-  "0C 70": "VINYL BREAK", "0C 7C": "BEAT REPEAT", "0D 00": "VCM EQ 501", "0D 08": "PRESENCE",
-  "0D 10": "HARMONIC ENHANCER", "0D 18": "STEREOPHONIC OPTIMIZER", "0D 20": "TALKING MODULATOR",
-  "0D 2A": "VCM MINI BOOSTER", "0D 30": "DAMPER RESONANCE", "0D 40": "PITCH CHANGE",
-  "0D 70": "NOISE GATE+COMP+EQ"
+  "REVERB": {
+    "01 02": "SPX HALL", "01 12": "SPX ROOM", "01 30": "SPX STAGE", "0D 50": "EARLY REFLECTION",
+    "01 50": "GATED REVERB", "01 58": "REVERSE REVERB", "01 03": "HD HALL", "01 13": "HD ROOM",
+    "01 21": "HD PLATE", "01 00": "REV-X HALL", "01 10": "REV-X ROOM", "01 01": "R3 HALL", "01 11": "R3 ROOM",
+    "01 20": "R3 PLATE", "01 40": "SPACE SIMULATOR" },
+  "DELAY": {
+    "02 00": "CROSS DELAY", "02 10": "TEMPO CROSS DELAY", "02 20": "TEMPO DELAY MONO",
+    "02 28": "TEMPO DELAY STEREO", "02 30": "CONTROL DELAY", "02 40": "DELAY LR", "02 50": "DELAY LCR",
+    "02 60": "ANALOG DELAY RETRO", "02 68": "ANALOG DELAY MODERN" },
+  "FILTER": { "0C 28": "CONTROL FILTER", "0D 29": "VCM MINI FILTER", "0D 2F": "LP-HP FILTER" },
+  "COMPRESSOR / DUCKER": {
+    "08 00": "VCM COMPRESSOR 376", "08 10": "CLASSIC COMPRESSOR", "08 20": "MULTI BAND COMP",
+    "08 30": "UNI COMP DOWN", "08 38": "UNI COMP UP", "08 40": "PARALLEL COMP" },
+  "DISTORTION": {
+    "07 00": "AMP SIMULATOR 1", "07 10": "AMP SIMULATOR 2", "07 20": "COMP DISTORTION",
+    "07 30": "COMP DISTORTION DELAY", "07 40": "US COMBO", "07 41": "JAZZ COMBO", "07 42": "US HIGH GAIN",
+    "07 43": "BRITISH LEAD", "07 44": "MULTI FX", "07 45": "SMALL STEREO", "07 46": "BRITISH COMBO",
+    "07 47": "BRITISH LEGEND", "0B 00": "LO-FI", "0B 10": "NOISY", "0B 20": "DIGITAL TURNTABLE",
+    "0B 30": "BIT CRUSHER", "0D 28": "WAVE FOLDER" },
+  "MODULATION": {
+    "03 00": "G CHORUS", "03 10": "2 MODULATOR", "03 20": "SPX CHORUS", "03 30": "SYMPHONIC",
+    "03 40": "ENSEMBLE DETUNE", "04 00": "VCM FLANGER", "04 10": "CLASSIC FLANGER", "04 20": "TEMPO FLANGER",
+    "04 30": "DYNAMIC FLANGER", "04 08": "CONTROL FLANGER", "05 00": "VCM PHASER MONO",
+    "05 10": "VCM PHASER STEREO", "05 20": "TEMPO PHASER", "05 30": "DYNAMIC PHASER", "05 18": "CONTROL PHASER",
+    "06 00": "AUTO PAN", "06 10": "TREMOLO", "0A 00": "VCM AUTO WAH", "0A 10": "VCM TOUCH WAH",
+    "0A 20": "VCM PEDAL WAH", "0C 00": "RING MODULATOR", "0C 10": "DYNAMIC RING MODULATOR",
+    "0C 38": "SPIRALIZER P", "0C 39": "TEMPO SPIRALIZER P", "0C 3A": "SPIRALIZER F",
+    "0C 3B": "TEMPO SPIRALIZER F", "0C 60": "TECH MODULATION" },
+  "OTHER": {
+    "06 20": "ROTARY SPEAKER 1", "06 30": "ROTARY SPEAKER 2", "0C 20": "DYNAMIC FILTER", "0C 30": "AUTO SYNTH",
+    "0C 40": "ISOLATOR", "0C 50": "SLICE", "0C 70": "VINYL BREAK", "0C 7C": "BEAT REPEAT", "0D 00": "VCM EQ 501",
+    "0D 08": "PRESENCE", "0D 10": "HARMONIC ENHANCER", "0D 18": "STEREOPHONIC OPTIMIZER",
+    "0D 20": "TALKING MODULATOR", "0D 2A": "VCM MINI BOOSTER", "0D 30": "DAMPER RESONANCE",
+    "0D 40": "PITCH CHANGE", "0D 70": "NOISE GATE+COMP+EQ" }
 };
 
-const rows = document.getElementById("rows");
+const tracks = document.getElementById("tracks");   // row 0 is the names, row t + 1 is track t
 const status = document.getElementById("status");
+const master = document.getElementById("master");
 let output = null;
 let selected = null;
 const effectOn = [];
 
 for (let t = 0; t < 11; t++) {
-  const row = rows.insertRow();
+  const row = tracks.insertRow();
   row.insertCell().textContent = TRACKS[t];
-  for (let col = 1; col < 15; col++) row.insertCell().textContent = "?";
+  for (let col = 1; col < 16; col++) row.insertCell().textContent = "?";
 }
 
 // Messages we send (all only read):
-// F0 43 30 7F 1C 0C 01 10 27 F7  which track is selected?
+// F0 43 30 7F 1C 0C 01 10 27 F7  which track is selected? (01 10 2C: which Synth key?)
 // F0 43 30 7F 1C 0C 30 5t 00 F7  what is the volume of track tt? (30 5t 01: the pan)
+// F0 43 30 7F 1C 0C 30 43 00 F7  what is the master effect (Master Effect 1) type?
 // F0 43 30 7F 1C 0C 31 3t 03 F7  what is the Filter of track tt?
 // F0 43 20 7F 1C 0C 11 02 tt F7  send me the sound of track tt
 function askSelected() {
   output.send([0xF0, 0x43, 0x30, 0x7F, 0x1C, 0x0C, 0x01, 0x10, 0x27, 0xF7]);
+  output.send([0xF0, 0x43, 0x30, 0x7F, 0x1C, 0x0C, 0x01, 0x10, 0x2C, 0xF7]);
 }
 function askVolumeAndPan(t) {
   output.send([0xF0, 0x43, 0x30, 0x7F, 0x1C, 0x0C, 0x30, 0x50 + t, 0x00, 0xF7]);
   output.send([0xF0, 0x43, 0x30, 0x7F, 0x1C, 0x0C, 0x30, 0x50 + t, 0x01, 0xF7]);
+}
+function askMaster() {
+  output.send([0xF0, 0x43, 0x30, 0x7F, 0x1C, 0x0C, 0x30, 0x43, 0x00, 0xF7]);
 }
 function askFilter(t) {
   output.send([0xF0, 0x43, 0x30, 0x7F, 0x1C, 0x0C, 0x31, 0x30 + t, 0x03, 0xF7]);
@@ -80,21 +118,40 @@ function askSound(t) {
   output.send([0xF0, 0x43, 0x20, 0x7F, 0x1C, 0x0C, 0x11, 0x02, t, 0xF7]);
 }
 
+// texts[t][col] is what row t, column col of ALL TRACKS shows.
 // The selected track's row is shown in <strong>.
 // A text with several lines (the Sampler's samples) gets a <br> between the lines.
+const texts = TRACKS.map(name => [name, ...Array(15).fill("?")]);
 function setCell(t, col, text) {
-  const cell = rows.rows[t].cells[col];
+  texts[t][col] = text;
+  const cell = tracks.rows[t + 1].cells[col];
   cell.textContent = text;
   cell.innerHTML = cell.innerHTML.replaceAll("\n", "<br>");
   if (t === selected) cell.innerHTML = "<strong>" + cell.innerHTML + "</strong>";
+  if (t === selected) showSelectedTable();
 }
 function showSelected(t) {
   const before = selected;
   selected = t;
   for (const row of [before, t]) {
     if (row === null) continue;
-    for (let col = 0; col < 15; col++) setCell(row, col, rows.rows[row].cells[col].innerText);
+    for (let col = 0; col < 16; col++) setCell(row, col, texts[row][col]);
   }
+}
+
+// SELECTED TRACK: four tables (part1 - part4), each showing these columns of ALL TRACKS for the selected track.
+// For the Sampler they show the sample on the selected Synth key (the lines of the other keys are left out).
+const SELECTED_PARTS = [[0, 1, 2], [3, 4, 5], [6, 7, 8, 9], [10, 11, 12, 13, 14, 15]];
+let selectedKey = 0;
+function showSelectedTable() {
+  document.getElementById("key").textContent = selected === 10 ? "Sampler: Synth key " + (selectedKey + 1) : "";
+  SELECTED_PARTS.forEach((part, i) => {
+    const values = document.getElementById("part" + (i + 1)).rows[1].cells;
+    part.forEach((col, j) => {
+      const lines = texts[selected][col].split("\n");
+      values[j].textContent = lines.length === 7 ? lines[selectedKey] : lines[0];
+    });
+  });
 }
 
 // Names are 7-bit encoded: in each group of 8 bytes, the first byte holds the top bit of the other 7.
@@ -128,9 +185,12 @@ function pan(v) {
   return v < 64 ? "L" + (64 - v) : v > 64 ? "R" + (v - 64) : "C";
 }
 
-function effectName(data) {
+// The category and name of an effect type. A type not in the list shows its number.
+function effect(data) {
   const key = [data[0], data[1]].map(b => b.toString(16).toUpperCase().padStart(2, "0")).join(" ");
-  return EFFECTS[key] || "type " + key;
+  if (key === "00 00") return ["-", "No effect"];
+  for (const category in EFFECTS) if (EFFECTS[category][key]) return [category, EFFECTS[category][key]];
+  return ["?", "type " + key];
 }
 
 // The answer to "send me the sound of track tt" is a set of blocks F0 43 0n 7F 1C (count) 0C 31 bt 00 (data) (checksum) F7.
@@ -156,13 +216,17 @@ function showBlock(b, t, data) {
     const [attack, decay] = t <= 6 ? [0x2C, 0x2D] : t <= 8 ? [0x2C, 0x00] : [0x01, 0x02];
     if (t <= 9) setCell(t, 6, signed(data[attack]));
     if (t <= 9) setCell(t, 7, signed(data[decay]));
-    setCell(t, 11, String(data[0x19]));
-    setCell(t, 12, String(data[0x1A]));
-    if (t <= 9) setCell(t, 13, eq(data[0x4D], 0.5));
-    if (t <= 9) setCell(t, 14, eq(data[0x48], 0.5));
+    setCell(t, 12, String(data[0x19]));
+    setCell(t, 13, String(data[0x1A]));
+    if (t <= 9) setCell(t, 14, eq(data[0x4D], 0.5));
+    if (t <= 9) setCell(t, 15, eq(data[0x48], 0.5));
     effectOn[t] = (data[0x29] & 1) === 1;
   }
-  if (b === 2) setCell(t, 10, effectName(data) + (effectOn[t] === false ? " (off)" : ""));
+  if (b === 2) {
+    const [category, name] = effect(data);
+    setCell(t, 10, category);
+    setCell(t, 11, name + (effectOn[t] === false ? " (off)" : ""));
+  }
   if (b === 3) setCell(t, 8, signed(data[3] * 128 + data[4], 256));
   if (b === 3) setCell(t, 9, resonance(data[6]));
 }
@@ -194,8 +258,8 @@ const sampleEqLows = ["", "", "", "", "", "", ""];
 function showSampleEq(k, address, v) {
   if (address === 0x39) sampleEqHighs[k] = eq(v, 0.375);
   if (address === 0x36) sampleEqLows[k] = eq(v, 0.375);
-  setCell(10, 13, sampleEqHighs.join("\n"));
-  setCell(10, 14, sampleEqLows.join("\n"));
+  setCell(10, 14, sampleEqHighs.join("\n"));
+  setCell(10, 15, sampleEqLows.join("\n"));
 }
 function showSampleKnob(k, address, v) {
   if (address === 0x4F) samplePitches[k] = signed(v);
@@ -226,6 +290,12 @@ function onMessage(event) {
   // F0 43 1n 7F 1C 0C 01 10 27 tt F7: track tt was selected
   if (yamaha && d[2] >> 4 === 1 && d[6] === 0x01 && d[7] === 0x10 && d[8] === 0x27) showSelected(d[9]);
 
+  // F0 43 1n 7F 1C 0C 01 10 2C k F7: Synth key k + 1 was pressed (k = 0-6)
+  if (yamaha && d[2] >> 4 === 1 && d[6] === 0x01 && d[7] === 0x10 && d[8] === 0x2C && d[9] <= 6) {
+    selectedKey = d[9];
+    if (selected !== null) showSelectedTable();
+  }
+
   // A block of a track's sound (see showBlock)
   if (yamaha && d[2] >> 4 === 0 && d[8] === 0x31 && (d[9] & 0x0F) <= 10 && d[10] === 0x00) {
     showBlock(d[9] >> 4, d[9] & 0x0F, d.slice(11, -2));
@@ -246,6 +316,13 @@ function onMessage(event) {
   // When you turn the FX knob (SINGLE): F0 43 1n 7F 1C 0C 31 2t 00 mm ll F7, the new effect type of track tt
   if (yamaha && d[2] >> 4 === 1 && d[6] === 0x31 && d[7] >> 4 === 2 && (d[7] & 0x0F) <= 10 && d[8] === 0x00) {
     showBlock(2, d[7] & 0x0F, d.slice(9, 11));
+  }
+
+  // MASTER: F0 43 1n 7F 1C 0C 30 43 00 mm ll F7, the master effect type (FX knob in MASTER mode, or the answer to askMaster)
+  if (yamaha && d[2] >> 4 === 1 && d[6] === 0x30 && d[7] === 0x43 && d[8] === 0x00) {
+    const [category, name] = effect(d.slice(9, 11));
+    master.cells[0].textContent = category;
+    master.cells[1].textContent = name;
   }
 
   // Pitch, Pan or Volume knob on the Sampler: F0 43 1n 7F 1C 0C 41 kA aa vv F7, for the sample on Synth key k + 1
@@ -278,16 +355,22 @@ function onMessage(event) {
   if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 10 && d[1] === 71) setCell(d[0] & 0x0F, 9, resonance(d[2]));
 
   // EQ High and EQ Low knobs: CC20 and CC21 on channel tt (not the Sampler: its EQ is per key)
-  if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 9 && d[1] === 20) setCell(d[0] & 0x0F, 13, eq(d[2], 0.5));
-  if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 9 && d[1] === 21) setCell(d[0] & 0x0F, 14, eq(d[2], 0.5));
+  if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 9 && d[1] === 20) setCell(d[0] & 0x0F, 14, eq(d[2], 0.5));
+  if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 9 && d[1] === 21) setCell(d[0] & 0x0F, 15, eq(d[2], 0.5));
+
+  // MASTER touch sliders (0 - 127), on channel 1: FX LEVEL = CC102, page 2 HIGH PASS = CC103 and REPEATER = CC104
+  // (master effect parameters 2 and 3), page 1 HIGH PASS = CC105, page 1 REPEATER = CC106.
+  // In SINGLE mode the sliders send CC107 - 109 on the track's channel instead.
+  const MASTER_SLIDERS = { 102: 2, 103: 3, 104: 4, 105: 5, 106: 6 };
+  if (d[0] === 0xB0 && MASTER_SLIDERS[d[1]]) master.cells[MASTER_SLIDERS[d[1]]].textContent = String(d[2]);
 
   // Pitch knob of a drum track: CC25 on channel tt (tt = 0-6)
   // Volume, Pan, Reverb send and Delay send knobs: CC7, CC10, CC91 and CC94 on channel tt
   if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 6 && d[1] === 25) setCell(d[0] & 0x0F, 3, signed(d[2]));
   if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 9 && d[1] === 7) setCell(d[0] & 0x0F, 5, String(d[2]));
   if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 9 && d[1] === 10) setCell(d[0] & 0x0F, 4, pan(d[2]));
-  if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 10 && d[1] === 91) setCell(d[0] & 0x0F, 11, String(d[2]));
-  if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 10 && d[1] === 94) setCell(d[0] & 0x0F, 12, String(d[2]));
+  if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 10 && d[1] === 91) setCell(d[0] & 0x0F, 12, String(d[2]));
+  if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 10 && d[1] === 94) setCell(d[0] & 0x0F, 13, String(d[2]));
 
   // A sound change is Bank Select (CC0, CC32) then Program Change, on channel tt for track tt.
   // A Sampler sample change comes on channel k (the Synth key) with CC0 = 62, so then ask for the Sampler.
@@ -313,6 +396,7 @@ async function connect() {
   input.onmidimessage = onMessage;
   status.textContent = "Connected.";
   askSelected();
+  askMaster();
   for (let t = 0; t < 11; t++) setTimeout(() => { if (t < 10) askVolumeAndPan(t); askSound(t); }, t * 150);   // one track at a time
 }
 </script>

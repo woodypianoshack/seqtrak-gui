@@ -16,10 +16,19 @@ dark mode.
   Phases: 0 probe → 1 "now playing" display → 2 selected track → 3 more detail (knob values,
   effect parameters) → 4 pattern view.
 - `index.html` (2026-12-20): **the current page, plain vanilla HTML** (no CSS, no styles, no
-  accessibility controls yet: the user wants baby steps and reads the HTML themselves). A Connect button and
-  a table (`border="1" rules="all"`) with one row per track: Track, Category, Sound, Pitch, Pan, Volume
-  (Sound Design page 1), Attack, Decay, Filter, Resonance (page 2), Effect (the Single effect,
-  Insertion A), Reverb send, Delay send, EQ High, EQ Low (page 3). The selected track's row is in
+  accessibility controls yet: the user wants baby steps and reads the HTML themselves). Black on
+  white, the browser's default look: **no colour attributes; tables have only `border="1"`** (no
+  rules, width, align...): only `table`, `tr`, `th`, `td`, `h3`, and `strong` for the selected row.
+  A Connect button and, under `<h3>` headings:
+  - **SELECTED TRACK**: four separate tables, each a row of names and a row of values: Track/
+    Category/Sound; Pitch/Pan/Volume; Attack/Decay/Filter/Resonance; Effect category/Effect/Reverb
+    send/Delay send/EQ High/EQ Low. For the Sampler they show the sample on the selected Synth key
+    only, with a line "Sampler: Synth key k" above them.
+  - **ALL TRACKS**: one row per track: Track, Category, Sound, Pitch, Pan, Volume (Sound Design page
+    1), Attack, Decay, Filter, Resonance (page 2), Effect category, Effect (the Single effect,
+    Insertion A), Reverb send, Delay send, EQ High, EQ Low (page 3).
+  - **MASTER**: the master effect (Master Effect 1): Effect category, Effect, FX LEVEL (parameter 1),
+    Parameter 2, Parameter 3, HIGH PASS, REPEATER. Slider values show "?" until a slider is moved. The selected track's row is in
   `<strong>`. On the Sampler row, the cells that belong to a sample (Category, Sound, Pitch, Pan,
   Volume, Attack, Decay, EQ) have 7 lines, one per Synth key (`<br>` between); Filter, Resonance,
   Effect and sends are per track. Every column updates live when a knob is turned on the device.
@@ -27,6 +36,8 @@ dark mode.
   SEQTRAK sends them, never trimmed or rewritten.
 - **Live:** https://woodypianoshack.github.io/seqtrak-gui/ (GitHub Pages from `main`, set up
   on 2026-12-20). It is public: the Yamaha disclaimer is still to go back on the page.
+- The dark page and `rules="all"` were dropped on 2026-12-20 in favour of plain default HTML; the
+  default `border="1"` stays at the user's request.
 - The first big page (themes, text size, speech, effects overview, demo mode) was removed on purpose
   (2026-12-20). Styling and accessibility controls come last, after the data views work.
 - **Tested on the real SEQTRAK (2026-12-20), USB, OS 2.00.** Identity reply
@@ -36,7 +47,7 @@ dark mode.
 
 | Path | What it is |
 |---|---|
-| `index.html` | The current page: plain HTML table, one row per track, all values live |
+| `index.html` | The current page: SELECTED TRACK, ALL TRACKS and MASTER tables, all values live |
 | `docs/feasibility.md` | Feasibility study |
 | `.claude/launch.json` | Local server: `python3 -m http.server 8737 --bind 127.0.0.1` |
 
@@ -102,6 +113,22 @@ them into this repo).
   index light for any parameter without its own light, not a parameter. Tracks: EQ High/Low = CC20/CC21,
   stored at `31 1t 4D`/`48` (28-58 hex, -12..+12 dB, 0.5 dB a step). Sampler: per key, Parameter
   Changes `42 kA 39` (EQ 2 Gain = High) and `42 kA 36` (EQ 1 Gain = Low), 20-60 hex, 0.375 dB a step.
+- Effect categories: the device sends only the effect type (MSB LSB), not a category. The page groups
+  its type list by the Data List's Effect Type List categories (REVERB, DELAY, FILTER, COMPRESSOR /
+  DUCKER, DISTORTION, MODULATION, OTHER). An unknown type (e.g. after a firmware update) shows
+  "type mm ll" and category "?". The FX knob picks a preset (= type + `02` Template Number); the
+  preset name is not shown.
+- Master effects (manual 10.1.3, Data List `30 43`-`30 47`): chain MASTER (Master Effect 1, `30 43`),
+  HIGH PASS (`30 44`), REPEATER (`30 45`), COMPRESSOR (`30 46`, app only), 5 BAND EQ (`30 47`, app
+  only). Found on the device: the FX knob in MASTER mode sends Parameter Changes `30 43 00` mm ll
+  (type), `30 43 02` (template), `30 43 43`; Parameter Request `30 43 00` returns the type. Touch
+  sliders send CC on channel 1 (0-127) plus Parameter Changes: FX LEVEL = CC102 (+ `30 43 15` for
+  WAVE FOLDER), page 1 HIGH PASS = CC105 (+ `30 44 05`/`15`), page 1 REPEATER = CC106 (+ `30 45
+  03`/`05`). Page 2 HIGH PASS/REPEATER (master effect parameters 2/3) should be CC103/CC104 (manual
+  CC list): not yet seen on the device (two tries, the page button press sent `01 10 31` 00 and the
+  sliders still sent CC105/106). The stored parameter address differs per effect type, so the page
+  shows the slider (CC) values only. Unknown: `01 10 1E`, `01 10 2E`, `01 10 31`.
+- Selected Synth key: Parameter Request `01 10 2C` returns it (and pressing a key sends it).
 - Still undocumented: pattern note data (the official app's `PianoRollSysEx` messages). The official
   app is `/Applications/SEQTRAK.app` (Unity/IL2CPP).
 
