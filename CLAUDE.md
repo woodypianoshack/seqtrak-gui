@@ -19,7 +19,8 @@ dark mode.
   accessibility controls yet: the user wants baby steps and reads the HTML themselves). Black on
   white, the browser's default look: **no colour attributes; tables have only `border="1"`** (no
   rules, width, align...): only `table`, `tr`, `th`, `td`, `h3`, and `strong` for the selected row.
-  A Connect button and, under `<h3>` headings:
+  Column names use Yamaha's terms in normal sentence case (e.g. FX level, High pass, EQ High). A
+  Connect button and, under `<h3>` headings:
   - **SELECTED TRACK**: four separate tables, each a row of names and a row of values: Track/
     Category/Sound; Pitch/Pan/Volume; Attack/Decay/Filter/Resonance; Effect category/Effect/FX LEVEL/Reverb
     send/Delay send/EQ High/EQ Low. For the Sampler they show the sample on the selected Synth key
@@ -124,10 +125,10 @@ them into this repo).
   (type), `30 43 02` (template), `30 43 43`; Parameter Request `30 43 00` returns the type. Touch
   sliders send CC on channel 1 (0-127) plus Parameter Changes: FX LEVEL = CC102 (+ `30 43 15` for
   WAVE FOLDER), page 1 HIGH PASS = CC105 (+ `30 44 05`/`15`), page 1 REPEATER = CC106 (+ `30 45
-  03`/`05`). Page 2 HIGH PASS/REPEATER (master effect parameters 2/3) should be CC103/CC104 (manual
-  CC list): not yet seen on the device (two tries, the page button press sent `01 10 31` 00 and the
-  sliders still sent CC105/106). The stored parameter address differs per effect type, so the page
-  shows the slider (CC) values only. Unknown: `01 10 1E`, `01 10 2E`, `01 10 31`.
+  03`/`05`). Page 2 (found on the device 2026-12-20): HIGH PASS = CC103 (+ `30 43 07`), REPEATER = CC104
+  (+ `30 43 09`), master effect parameters 2 and 3. The FX Page button sends `01 10 1A` 01 (page 2) /
+  00 (page 1), with `01 10 2E` 34 then 03 (index display). The stored parameter address differs per
+  effect type, so the page shows the slider (CC) values only. Unknown: `01 10 1E`, `01 10 31`.
 - Project switch (found on the device, 2026-12-20): no project-number message seen reliably. Loading a
   project sends All Sound Off (CC120 = 0) on channels 1-11, then a burst of undocumented `01 1t 39`,
   `01 10 2D`, `01 10 2E` Parameter Changes (once also `01 10 26` 01). The page re-reads everything
