@@ -54,7 +54,8 @@ for (let t = 0; t < 11; t++) {
   const row = tracks.insertRow();
   row.insertCell().textContent = String(t + 1);   // # = track number 1-11, also its MIDI channel
   row.insertCell().textContent = TRACKS[t];
-  for (let col = 1; col < 17; col++) row.insertCell().textContent = "?";
+  // Mono/Poly Mode (col 3 here) is empty except on Synth 1, Synth 2 and DX
+  for (let col = 1; col < 18; col++) row.insertCell().textContent = col === 3 ? "" : "?";
 }
 
 // Messages we send (all only read):
@@ -62,7 +63,8 @@ for (let t = 0; t < 11; t++) {
 // F0 43 30 7F 1C 0C 30 5t 00 F7  what is the volume of track tt? (30 5t 01: the pan)
 // F0 43 30 7F 1C 0C 30 43 00 F7  what is the master effect (Master Effect 1) type?
 // F0 43 30 7F 1C 0C 30 5t aa F7  pattern settings of track tt: 0F selected pattern, 29 mute, 16-20 pattern 1-6 length
-// F0 43 30 7F 1C 0C 30 40 aa F7  project: 76 tempo, 7C swing, 68 solo
+// F0 43 30 7F 1C 0C 30 40 aa F7  project: 76 tempo, 7C swing, 68 solo, 7F key, 7E scale, 66 volume
+// F0 43 30 7F 1C 0C 01 10 aa F7  15 which project is loaded (0-7)? 02 the battery level (0-100)?
 // F0 43 30 7F 1C 0C 31 2t 15 F7  what is the FX LEVEL of track tt?
 // F0 43 30 7F 1C 0C 31 3t 03 F7  what is the Filter of track tt?
 // F0 43 20 7F 1C 0C 11 02 tt F7  send me the sound of track tt
@@ -83,7 +85,14 @@ function askPatterns(t) {
   }
 }
 function askProject() {
-  for (const a of [0x76, 0x7C, 0x68]) output.send([0xF0, 0x43, 0x30, 0x7F, 0x1C, 0x0C, 0x30, 0x40, a, 0xF7]);
+  for (const a of [0x76, 0x7C, 0x68, 0x7F, 0x7E, 0x66]) {
+    output.send([0xF0, 0x43, 0x30, 0x7F, 0x1C, 0x0C, 0x30, 0x40, a, 0xF7]);
+  }
+  output.send([0xF0, 0x43, 0x30, 0x7F, 0x1C, 0x0C, 0x01, 0x10, 0x15, 0xF7]);
+  askBattery();
+}
+function askBattery() {
+  output.send([0xF0, 0x43, 0x30, 0x7F, 0x1C, 0x0C, 0x01, 0x10, 0x02, 0xF7]);
 }
 function askFxLevel(t) {
   output.send([0xF0, 0x43, 0x30, 0x7F, 0x1C, 0x0C, 0x31, 0x20 + t, 0x15, 0xF7]);
@@ -98,7 +107,9 @@ function askSound(t) {
 // texts[t][col] is what row t, column col of ALL TRACKS shows.
 // The selected track's row is shown in <strong>.
 // A text with several lines (the Sampler's samples) gets a <br> between the lines.
-const texts = TRACKS.map(name => [name, ...Array(16).fill("?")]);
+// Column 17 (Mono/Poly Mode) was added later and is shown after Sound: ORDER is the order of the columns on the page.
+const texts = TRACKS.map(name => [name, ...Array(16).fill("?"), ""]);
+const ORDER = [0, 1, 2, 17, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
 // METERS: the value columns also show a bar, so the page can be scanned at a glance.
 // Range of each column [lowest, highest] as the page shows the value (see the Data List):
 // a range from below 0 to above 0 is drawn from the centre (bipolar), any other from the left.
@@ -149,7 +160,7 @@ function escapeHtml(text) {
 
 function setCell(t, col, text) {
   texts[t][col] = text;
-  const cell = tracks.rows[t + 1].cells[col + 1];   // cell 0 is the track number
+  const cell = tracks.rows[t + 1].cells[ORDER.indexOf(col) + 1];   // cell 0 is the track number
   // ALL TRACKS shows only the bar in the value columns; a text with several lines (the Sampler's keys)
   // gets one line each, with a <br> between them.
   cell.innerHTML = text.split("\n").map(line => meterHtml(t, col, line) || escapeHtml(line)).join("<br>");
@@ -165,7 +176,7 @@ function showSelected(t) {
     const number = tracks.rows[row + 1].cells[0];
     number.textContent = String(row + 1);
     if (row === selected) number.innerHTML = "<strong>" + number.innerHTML + "</strong>";
-    for (let col = 0; col < 17; col++) setCell(row, col, texts[row][col]);
+    for (let col = 0; col < 18; col++) setCell(row, col, texts[row][col]);
     showPatternRow(row);
   }
 }
@@ -200,11 +211,21 @@ function showPatternRow(t) {
     if (t === selected) cell.innerHTML = "<strong>" + cell.innerHTML + "</strong>";
   }
 }
+// The table at the top: Project, Tempo, Swing, Transport, Key, Scale, Project volume, Battery. A value with a range gets a bar.
+// F0 43 1n 7F 1C 0C 01 10 15 pp F7: project pp + 1 is loaded; 01 10 02 vv: the battery is at vv %.
+function projectCell(i, text, range) {
+  const cell = document.getElementById("project").cells[i];
+  cell.innerHTML = range ? `${barHtml(range, text)}<span class="value">${escapeHtml(text)}</span>` : escapeHtml(text);
+}
+function onProjectState(d) {
+  if (d[6] === 0x01 && d[7] === 0x10 && d[8] === 0x15) projectCell(0, String(d[9] + 1));
+  if (d[6] === 0x01 && d[7] === 0x10 && d[8] === 0x02) projectCell(7, d[9] + "%", [0, 100]);
+}
+setInterval(() => { if (output) askBattery(); }, 60000);   // the battery level is not sent by itself
 function showTransport() {
-  const cells = document.getElementById("transport").cells;
-  cells[0].textContent = tempo;
-  cells[1].textContent = swing;
-  cells[2].textContent = playing ? "Playing" : "Stopped";
+  projectCell(1, tempo);
+  projectCell(2, swing);
+  projectCell(3, playing ? "Playing" : "Stopped");
 }
 // Note numbers as the Data List writes them: 0 = C-2, 60 = C3.
 function noteName(n) {
@@ -214,7 +235,7 @@ for (let t = 0; t < 11; t++) showPatternRow(t);
 
 // SELECTED TRACK: three tables (part1 - part3), each showing these columns of ALL TRACKS for the selected track.
 // For the Sampler they show the sample on the selected Synth key (the lines of the other keys are left out).
-const SELECTED_PARTS = [[0, 1, 2], [3, 4, 5, 6, 7, 8, 9], [10, 11, 12, 13, 14, 15, 16]];
+const SELECTED_PARTS = [[0, 1, 2, 17], [3, 4, 5, 6, 7, 8, 9], [10, 11, 12, 13, 14, 15, 16]];
 function showSelectedTable() {
   document.getElementById("key").textContent = selected === 10 ? "Sampler: Synth key " + (selectedKey + 1) : "";
   SELECTED_PARTS.forEach((part, i) => {
@@ -246,6 +267,8 @@ function decodeName(bytes) {
 // Pitch is -24 ... +24 and Attack/Decay -64 ... +63, sent with 40 hex = 0. Pan is L63 ... C ... R63 (40 hex = C).
 // Filter (the LP-HP filter cutoff) is -256 ... +256, sent as 0 - 512: below 0 low-pass, above 0 high-pass.
 // Resonance is -6 ... 41.625 dB, sent as 0 - 127 (16 = 0 dB, 0.375 dB a step).
+// Mono/Poly Mode of Synth 1, Synth 2 and DX (31 1t 23, and CC26 from Sound Design knob 2), as the Data List writes it
+const MONO_POLY = ["Mono", "Poly", "Chord"];
 function signed(v, middle = 64) {
   return v > middle ? "+" + (v - middle) : String(v - middle);
 }
@@ -292,6 +315,7 @@ function showBlock(b, t, data) {
   if (b === 1) {
     if (t <= 6) setCell(t, 3, signed(data[0x1C]));
     if (t >= 7 && t <= 9) setCell(t, 3, "-");
+    if (t >= 7 && t <= 9) setCell(t, 17, MONO_POLY[data[0x23]] || "?");   // Mono/Poly Mode
     const [attack, decay] = t <= 6 ? [0x2C, 0x2D] : t <= 8 ? [0x2C, 0x00] : [0x01, 0x02];
     if (t <= 9) setCell(t, 6, signed(data[attack]));
     if (t <= 9) setCell(t, 7, signed(data[decay]));
@@ -374,6 +398,7 @@ function onMessage(event) {
     onEffectChange(d);
     onSoundSetting(d);
     onPatternChange(d);
+    onProjectState(d);
   }
   if (!yamaha) {
     onKnob(d);
@@ -489,6 +514,9 @@ function onPatternChange(d) {
   if (d[6] === 0x30 && d[7] === 0x40) {
     if (d[8] === 0x76) tempo = String(d[9] * 128 + d[10]);
     if (d[8] === 0x7C) swing = signed(d[9] * 128 + d[10], 128);
+    if (d[8] === 0x7F) projectCell(4, signed(d[9]));                  // Key: 40 - 4B hex = 0 - +11
+    if (d[8] === 0x7E) projectCell(5, "Scale " + (d[9] + 1));         // Scale 1 - 8
+    if (d[8] === 0x66) projectCell(6, String(d[9]), [0, 127]);        // Volume 0 - 127
     if (d[8] === 0x68) {
       const before = solo;
       solo = d[9];
@@ -516,6 +544,10 @@ function onKnob(d) {
   // Pitch knob of a drum track: CC25 on channel tt (tt = 0-6)
   // Volume, Pan, Reverb send and Delay send knobs: CC7, CC10, CC91 and CC94 on channel tt
   if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 6 && d[1] === 25) setCell(d[0] & 0x0F, 3, signed(d[2]));
+  // Mono/Poly Mode knob of Synth 1, Synth 2 and DX: CC26 = 0 Mono, 1 Poly, 2 Chord on channel tt (tt = 7-9)
+  if (d[0] >> 4 === 0xB && (d[0] & 0x0F) >= 7 && (d[0] & 0x0F) <= 9 && d[1] === 26) {
+    setCell(d[0] & 0x0F, 17, MONO_POLY[d[2]] || "?");
+  }
   if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 9 && d[1] === 7) setCell(d[0] & 0x0F, 5, String(d[2]));
   if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 9 && d[1] === 10) setCell(d[0] & 0x0F, 4, pan(d[2]));
   if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 10 && d[1] === 91) setCell(d[0] & 0x0F, 15, String(d[2]));
@@ -528,7 +560,8 @@ function onKnob(d) {
 const MASTER_SLIDERS = { 102: 2, 103: 3, 104: 4, 105: 5, 106: 6 };
 function onMasterSlider(d) {
   if (d[0] === 0xB0 && MASTER_SLIDERS[d[1]]) {
-    master.cells[MASTER_SLIDERS[d[1]]].innerHTML = `${barHtml([0, 127], String(d[2]))}<span class="value">${d[2]}</span>`;   // bar, value below
+    const text = String(d[2]);   // the bar, the value below it
+    master.cells[MASTER_SLIDERS[d[1]]].innerHTML = `${barHtml([0, 127], text)}<span class="value">${text}</span>`;
   }
 }
 

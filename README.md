@@ -11,11 +11,14 @@ content, `style.css` the few looks plain HTML cannot do (single faint cell borde
 The SELECTED TRACK, PATTERNS and ALL TRACKS tables start with **#**, the track number 1-11, which is also the track's MIDI channel
 (Kick = 1 ... Sampler = 11).
 
-- **SELECTED TRACK**: three small tables with the selected track's values on their own: the sound,
+- **Top table**: project number, tempo, swing, Transport (playing or stopped), Key, Scale, project volume
+  and battery level.
+- **SELECTED TRACK**: three small tables with the selected track's values on their own: the sound
+  (and Mono/Poly Mode on Synth 1, Synth 2 and DX),
   the sound's settings (Pitch, Pan, Volume, Attack, Decay, EQ High/Low), and the track's settings
   (Filter, Resonance, the effect category, effect and its FX level, reverb/delay sends). For the
   Sampler, the sample on the selected Synth key.
-- **PATTERNS**: a small table with tempo, swing and Transport (playing or stopped), then one row per track with the
+- **PATTERNS**: one row per track with the
   sound (on the Sampler, the sample on the selected Synth key), the selected pattern (1-6), its length in steps, mute and solo (● when on), and Notes: the note the track is playing.
 - **ALL TRACKS**: the same values, one row per track and in the same order, with the selected track
   in bold. Value columns show a bar instead of the number (SELECTED TRACK shows the bar with the

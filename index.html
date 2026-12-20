@@ -11,6 +11,29 @@
       <span id="status">Not connected.</span>
     </p>
 
+    <table border="1">
+      <tr>
+        <th>Project</th>
+        <th>Tempo</th>
+        <th>Swing</th>
+        <th>Transport</th>
+        <th>Key</th>
+        <th>Scale</th>
+        <th>Project volume</th>
+        <th>Battery</th>
+      </tr>
+      <tr id="project">
+        <td>?</td>
+        <td>?</td>
+        <td>?</td>
+        <td>?</td>
+        <td>Stopped</td>
+        <td>?</td>
+        <td>?</td>
+        <td>?</td>
+      </tr>
+    </table>
+
     <h3>SELECTED TRACK</h3>
     <p id="key"></p>
     <table border="1" id="part1">
@@ -19,8 +42,10 @@
         <th>Track</th>
         <th>Category</th>
         <th>Sound</th>
+        <th>Mono/Poly Mode</th>
       </tr>
       <tr>
+        <td></td>
         <td></td>
         <td></td>
         <td></td>
@@ -71,19 +96,6 @@
     </table>
 
     <h3>PATTERNS</h3>
-    <table border="1">
-      <tr>
-        <th>Tempo</th>
-        <th>Swing</th>
-        <th>Transport</th>
-      </tr>
-      <tr id="transport">
-        <td>?</td>
-        <td>?</td>
-        <td>Stopped</td>
-      </tr>
-    </table>
-    <br>
     <table border="1" id="patterns">
       <tr>
         <th>#</th>
@@ -104,6 +116,7 @@
         <th>Track</th>
         <th>Category</th>
         <th>Sound</th>
+        <th>Mono/Poly Mode</th>
         <th>Pitch</th>
         <th>Pan</th>
         <th>Volume</th>
