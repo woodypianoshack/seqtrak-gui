@@ -39,4 +39,5 @@ and allow MIDI access when Chrome asks (it remembers your answer). The page conn
 Works in Chrome, Edge or Firefox on a computer, and in Chrome on Android. Safari and iPhone need a
 Web MIDI browser app.
 
-Unofficial fan project. Not affiliated with or endorsed by Yamaha.
+An unofficial fan project by [Woody Piano Shack](https://www.youtube.com/@WoodyPianoShack). Not affiliated with or
+endorsed by Yamaha. SEQTRAK is a trademark of Yamaha Corporation.

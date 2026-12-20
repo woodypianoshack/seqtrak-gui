@@ -17,7 +17,7 @@ dark mode.
   effect parameters) → 4 pattern view.
 - `index.html` + `style.css` + `seqtrak.js` (2026-12-20): **the current page, plain vanilla HTML.**
   `index.html` uses standard HTML only: `<body bgcolor="antiquewhite">` and tables with only
-  `border="1"` (no other attributes); elements `table`, `tr`, `th`, `td`, `h3`, `p`, `br` (between the
+  `border="1"` (no other attributes); elements `table`, `tr`, `th`, `td`, `h3`, `p`, `small` and `a` (the disclaimer), `br` (between the
   SELECTED TRACK tables) and `strong` for the selected row. `style.css` is kept tiny: **only what plain
   HTML cannot do** (the user's rule, 2026-12-20). For now: single 1px cell borders
   (border-collapse) in a fainter darkgray, horizontal cell padding (0.6em left and right) and no wrapping in cells (nowrap). All script is in `seqtrak.js`. No accessibility controls yet: the user wants baby steps
@@ -44,7 +44,7 @@ dark mode.
   Values are shown as the Data List writes them (e.g. Pan L63…C…R63, EQ in dB); names exactly as the
   SEQTRAK sends them, never trimmed or rewritten.
 - **Live:** https://woodypianoshack.github.io/seqtrak-gui/ (GitHub Pages from `main`, set up
-  on 2026-12-20). It is public: the Yamaha disclaimer is still to go back on the page.
+  on 2026-12-20). It is public; the disclaimer is at the bottom of the page (2026-12-20).
 - The dark page and `rules="all"` were dropped on 2026-12-20 in favour of plain default HTML. The
   default `border="1"` stays at the user's request.
 - The first big page (themes, text size, speech, effects overview, demo mode) was removed on purpose
@@ -168,7 +168,9 @@ them into this repo).
 - **Read-only.** The page only sends requests that read (Identity, Parameter Request, Dump Request).
   The one exception is the USB SysEx-out setting (`00 00 10`), and only behind an explained button.
 - Unofficial fan project, not affiliated with Yamaha: keep that disclaimer in README and on the page
-  (left off the page for now at the user's request: put it back before the page goes public).
+  (on the page since 2026-12-20: `<p><small>`, "An unofficial fan project by Woody Piano Shack" with a link to the
+  YouTube channel https://www.youtube.com/@WoodyPianoShack, "Not affiliated with or endorsed by Yamaha. SEQTRAK is a
+  trademark of Yamaha Corporation.").
 - Show names exactly as the SEQTRAK sends them or as Yamaha's tables write them: no trimming or
   rewriting (extra logic can be buggy).
 - Ask the user before committing or pushing.
