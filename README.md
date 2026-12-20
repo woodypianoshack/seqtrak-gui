@@ -12,7 +12,7 @@ Status: early steps. The page is plain HTML, the browser's default look with def
   (Filter, Resonance, the effect category, effect and its FX level, reverb/delay sends). For the
   Sampler, the sample on the selected Synth key.
 - **PATTERNS**: tempo, swing and whether the SEQTRAK is playing, then one row per track with the
-  selected pattern (1-6), its length in steps, mute, solo, and the note the track is playing.
+  sound (on the Sampler, the sample on the selected Synth key), the selected pattern (1-6), its length in steps, mute, solo, and the note the track is playing.
 - **ALL TRACKS**: the same values, one row per track and in the same order, with the selected track
   in bold. For the Sampler track, the values that belong to each sample are listed per Synth key.
 - **MASTER**: one table with the master effect's category and type, and the touch slider values (FX LEVEL,

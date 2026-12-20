@@ -26,7 +26,7 @@ dark mode.
     the Sampler); Filter/Resonance/Effect category/Effect/FX level/Reverb send/Delay send (per track). For the Sampler they show the sample on the selected Synth key
     only, with a line "Sampler: Synth key k" above them.
   - **PATTERNS** (below SELECTED TRACK): a line "Tempo n   Swing n   Playing/Stopped", then one row per
-    track: Track, Pattern (1-6), Length (steps of the selected pattern), Mute, Solo, Playing (the note
+    track: Track, Sound (as in ALL TRACKS; on the Sampler the selected Synth key's sample), Pattern (1-6), Length (steps of the selected pattern), Mute, Solo, Playing (the note
     name while the track sounds, e.g. C3; kept at least 150 ms so drum hits are visible).
   - **ALL TRACKS**: one row per track, columns in the same order as SELECTED TRACK: Track, Category,
     Sound, Pitch, Pan, Volume, Attack, Decay, EQ High, EQ Low, Filter, Resonance, Effect category,

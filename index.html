@@ -24,7 +24,7 @@
 <h3>PATTERNS</h3>
 <p id="transport">Tempo ? Swing ? Stopped</p>
 <table border="1" id="patterns">
-<tr><th>Track</th><th>Pattern</th><th>Length</th><th>Mute</th><th>Solo</th><th>Playing</th></tr>
+<tr><th>Track</th><th>Sound</th><th>Pattern</th><th>Length</th><th>Mute</th><th>Solo</th><th>Playing</th></tr>
 </table>
 
 <h3>ALL TRACKS</h3>
@@ -146,6 +146,7 @@ function setCell(t, col, text) {
   cell.innerHTML = cell.innerHTML.replaceAll("\n", "<br>");
   if (t === selected) cell.innerHTML = "<strong>" + cell.innerHTML + "</strong>";
   if (t === selected) showSelectedTable();
+  if (col === 2) showPatternRow(t);
 }
 function showSelected(t) {
   const before = selected;
@@ -157,8 +158,9 @@ function showSelected(t) {
   }
 }
 
-// PATTERNS: per track the selected pattern (0-5, shown 1-6), the length in steps of each of the 6 patterns,
+// PATTERNS: per track the sound (as in ALL TRACKS; on the Sampler the selected Synth key's sample), the selected pattern (0-5, shown 1-6), the length in steps of each of the 6 patterns,
 // mute, and the note it is playing. Solo is one track or none. The selected track's row is in <strong>.
+let selectedKey = 0;   // the Sampler's selected Synth key, 0-6
 const pattern = [];
 const lengths = TRACKS.map(() => []);
 const muted = [];
@@ -169,7 +171,8 @@ let tempo = "?", swing = "?", playing = false;
 for (let t = 0; t < 11; t++) patterns.insertRow();
 function showPatternRow(t) {
   const p = pattern[t];
-  const values = [TRACKS[t], p === undefined ? "?" : String(p + 1),
+  const sounds = (texts[t][2] || "").split("\n");   // the Sampler has one sample per Synth key: show the selected key's
+  const values = [TRACKS[t], sounds.length === 7 ? sounds[selectedKey] : sounds[0], p === undefined ? "?" : String(p + 1),
     lengths[t][p] === undefined ? "?" : String(lengths[t][p]),
     muted[t] ? "Mute" : "", solo === t + 1 ? "Solo" : "", playingNote[t] || ""];
   const row = patterns.rows[t + 1];
@@ -193,7 +196,6 @@ for (let t = 0; t < 11; t++) showPatternRow(t);
 // SELECTED TRACK: three tables (part1 - part3), each showing these columns of ALL TRACKS for the selected track.
 // For the Sampler they show the sample on the selected Synth key (the lines of the other keys are left out).
 const SELECTED_PARTS = [[0, 1, 2], [3, 4, 5, 6, 7, 8, 9], [10, 11, 12, 13, 14, 15, 16]];
-let selectedKey = 0;
 function showSelectedTable() {
   document.getElementById("key").textContent = selected === 10 ? "Sampler: Synth key " + (selectedKey + 1) : "";
   SELECTED_PARTS.forEach((part, i) => {
@@ -346,6 +348,7 @@ function onMessage(event) {
   // F0 43 1n 7F 1C 0C 01 10 2C k F7: Synth key k + 1 was pressed (k = 0-6)
   if (yamaha && d[2] >> 4 === 1 && d[6] === 0x01 && d[7] === 0x10 && d[8] === 0x2C && d[9] <= 6) {
     selectedKey = d[9];
+    showPatternRow(10);
     if (selected !== null) showSelectedTable();
   }
 
