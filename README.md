@@ -6,7 +6,8 @@ USB-C or Bluetooth MIDI with the Web MIDI API, so there is nothing to install.
 
 **Use it:** https://woodypianoshack.github.io/seqtrak-gui/ in Chrome, with the SEQTRAK plugged in.
 
-Status: early steps. The page is plain HTML, the browser's default look with default table borders, with:
+Status: early steps. The page is plain HTML on a parchment background with default table borders
+(`index.html` is the layout, `seqtrak.js` the script), with:
 The SELECTED TRACK, PATTERNS and ALL TRACKS tables start with **#**, the track number 1-11, which is also the track's MIDI channel
 (Kick = 1 ... Sampler = 11).
 
@@ -33,7 +34,7 @@ python3 -m http.server 8737 --bind 127.0.0.1
 Then open http://127.0.0.1:8737/ in Chrome, plug in the SEQTRAK with a USB-C cable that carries data,
 and allow MIDI access when Chrome asks (it remembers your answer). The page connects by itself; press
 **Connect SEQTRAK** if the SEQTRAK was plugged in after the page opened. Opening `index.html` as a file
-also works, but Chrome then asks for permission on every reload.
+(keep `seqtrak.js` beside it) also works, but Chrome then asks for permission on every reload.
 
 Works in Chrome, Edge or Firefox on a computer, and in Chrome on Android. Safari and iPhone need a
 Web MIDI browser app.

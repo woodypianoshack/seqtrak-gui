@@ -15,7 +15,8 @@ dark mode.
 - `docs/feasibility.md`: the feasibility study (2026-12-20). Verdict: feasible, protocol documented.
   Phases: 0 probe → 1 "now playing" display → 2 selected track → 3 more detail (knob values,
   effect parameters) → 4 pattern view.
-- `index.html` (2026-12-20): **the current page, plain vanilla HTML** (no CSS, no styles, no
+- `index.html` + `seqtrak.js` (2026-12-20): **the current page, plain vanilla HTML** (layout in `index.html`, all
+  script in `seqtrak.js`) (no CSS, no styles, no
   accessibility controls yet: the user wants baby steps and reads the HTML themselves). Black on a
   parchment-coloured page (`<body bgcolor="antiquewhite">`, a standard HTML colour name, the one colour attribute, 2026-12-20), otherwise the
   browser's default look: **no other colour attributes; tables have only `border="1"`** (no
@@ -54,7 +55,8 @@ dark mode.
 
 | Path | What it is |
 |---|---|
-| `index.html` | The current page: SELECTED TRACK, PATTERNS, ALL TRACKS and MASTER tables, all values live |
+| `index.html` | The current page's layout only: headings and the SELECTED TRACK, PATTERNS, ALL TRACKS and MASTER tables (one element per line, 2 spaces per level) |
+| `seqtrak.js` | All the script (Web MIDI, requests, decoding, live updates), loaded at the end of the body (2026-12-20). `onMessage` passes each message to `onBulk`, `onSelect`, `onEffectChange`, `onSoundSetting`, `onPatternChange` (SysEx) or `onKnob`, `onMasterSlider`, `onProjectLoad`, `onPlay`, `onSoundChange` (channel messages). Lines up to 120 characters, 2-space indent |
 | `docs/feasibility.md` | Feasibility study |
 | `.claude/launch.json` | Local server: `python3 -m http.server 8737 --bind 127.0.0.1` |
 
