@@ -7,6 +7,9 @@ USB-C or Bluetooth MIDI with the Web MIDI API, so there is nothing to install.
 **Use it:** https://woodypianoshack.github.io/seqtrak-gui/ in Chrome, with the SEQTRAK plugged in.
 
 Status: early steps. The page is plain HTML, the browser's default look with default table borders, with:
+The SELECTED TRACK, PATTERNS and ALL TRACKS tables start with **#**, the track number 1-11, which is also the track's MIDI channel
+(Kick = 1 ... Sampler = 11).
+
 - **SELECTED TRACK**: three small tables with the selected track's values on their own: the sound,
   the sound's settings (Pitch, Pan, Volume, Attack, Decay, EQ High/Low), and the track's settings
   (Filter, Resonance, the effect category, effect and its FX level, reverb/delay sends). For the

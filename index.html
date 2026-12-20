@@ -9,8 +9,8 @@
 <h3>SELECTED TRACK</h3>
 <p id="key"></p>
 <table border="1" id="part1">
-<tr><th>Track</th><th>Category</th><th>Sound</th></tr>
-<tr><td></td><td></td><td></td></tr>
+<tr><th>#</th><th>Track</th><th>Category</th><th>Sound</th></tr>
+<tr><td></td><td></td><td></td><td></td></tr>
 </table>
 <table border="1" id="part2">
 <tr><th>Pitch</th><th>Pan</th><th>Volume</th><th>Attack</th><th>Decay</th><th>EQ High</th><th>EQ Low</th></tr>
@@ -24,12 +24,12 @@
 <h3>PATTERNS</h3>
 <p id="transport">Tempo ? Swing ? Stopped</p>
 <table border="1" id="patterns">
-<tr><th>Track</th><th>Sound</th><th>Pattern</th><th>Length</th><th>Mute</th><th>Solo</th><th>Playing</th></tr>
+<tr><th>#</th><th>Track</th><th>Sound</th><th>Pattern</th><th>Length</th><th>Mute</th><th>Solo</th><th>Playing</th></tr>
 </table>
 
 <h3>ALL TRACKS</h3>
 <table border="1" id="tracks">
-<tr><th>Track</th><th>Category</th><th>Sound</th><th>Pitch</th><th>Pan</th><th>Volume</th><th>Attack</th><th>Decay</th><th>EQ High</th><th>EQ Low</th><th>Filter</th><th>Resonance</th><th>Effect category</th><th>Effect</th><th>FX level</th><th>Reverb send</th><th>Delay send</th></tr>
+<tr><th>#</th><th>Track</th><th>Category</th><th>Sound</th><th>Pitch</th><th>Pan</th><th>Volume</th><th>Attack</th><th>Decay</th><th>EQ High</th><th>EQ Low</th><th>Filter</th><th>Resonance</th><th>Effect category</th><th>Effect</th><th>FX level</th><th>Reverb send</th><th>Delay send</th></tr>
 </table>
 
 <h3>MASTER</h3>
@@ -93,6 +93,7 @@ const effectOn = [];
 
 for (let t = 0; t < 11; t++) {
   const row = tracks.insertRow();
+  row.insertCell().textContent = String(t + 1);   // # = track number 1-11, also its MIDI channel
   row.insertCell().textContent = TRACKS[t];
   for (let col = 1; col < 17; col++) row.insertCell().textContent = "?";
 }
@@ -141,7 +142,7 @@ function askSound(t) {
 const texts = TRACKS.map(name => [name, ...Array(16).fill("?")]);
 function setCell(t, col, text) {
   texts[t][col] = text;
-  const cell = tracks.rows[t + 1].cells[col];
+  const cell = tracks.rows[t + 1].cells[col + 1];   // cell 0 is the track number
   cell.textContent = text;
   cell.innerHTML = cell.innerHTML.replaceAll("\n", "<br>");
   if (t === selected) cell.innerHTML = "<strong>" + cell.innerHTML + "</strong>";
@@ -153,6 +154,9 @@ function showSelected(t) {
   selected = t;
   for (const row of [before, t]) {
     if (row === null) continue;
+    const number = tracks.rows[row + 1].cells[0];
+    number.textContent = String(row + 1);
+    if (row === selected) number.innerHTML = "<strong>" + number.innerHTML + "</strong>";
     for (let col = 0; col < 17; col++) setCell(row, col, texts[row][col]);
     showPatternRow(row);
   }
@@ -172,7 +176,7 @@ for (let t = 0; t < 11; t++) patterns.insertRow();
 function showPatternRow(t) {
   const p = pattern[t];
   const sounds = (texts[t][2] || "").split("\n");   // the Sampler has one sample per Synth key: show the selected key's
-  const values = [TRACKS[t], sounds.length === 7 ? sounds[selectedKey] : sounds[0], p === undefined ? "?" : String(p + 1),
+  const values = [String(t + 1), TRACKS[t], sounds.length === 7 ? sounds[selectedKey] : sounds[0], p === undefined ? "?" : String(p + 1),
     lengths[t][p] === undefined ? "?" : String(lengths[t][p]),
     muted[t] ? "Mute" : "", solo === t + 1 ? "Solo" : "", playingNote[t] || ""];
   const row = patterns.rows[t + 1];
@@ -200,9 +204,11 @@ function showSelectedTable() {
   document.getElementById("key").textContent = selected === 10 ? "Sampler: Synth key " + (selectedKey + 1) : "";
   SELECTED_PARTS.forEach((part, i) => {
     const values = document.getElementById("part" + (i + 1)).rows[1].cells;
+    const first = i === 0 ? 1 : 0;   // part1 starts with the track number
+    if (i === 0) values[0].textContent = String(selected + 1);
     part.forEach((col, j) => {
       const lines = texts[selected][col].split("\n");
-      values[j].textContent = lines.length === 7 ? lines[selectedKey] : lines[0];
+      values[first + j].textContent = lines.length === 7 ? lines[selectedKey] : lines[0];
     });
   });
 }

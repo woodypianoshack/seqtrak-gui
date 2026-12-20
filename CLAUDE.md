@@ -21,14 +21,16 @@ dark mode.
   rules, width, align...): only `table`, `tr`, `th`, `td`, `h3`, and `strong` for the selected row.
   Column names use Yamaha's terms in normal sentence case (e.g. FX level, High pass, EQ High). A
   Connect button and, under `<h3>` headings:
-  - **SELECTED TRACK**: three separate tables, each a row of names and a row of values: Track/
+  - **SELECTED TRACK**: three separate tables, each a row of names and a row of values: #/Track/
     Category/Sound; Pitch/Pan/Volume/Attack/Decay/EQ High/EQ Low (the sound's settings; per key on
     the Sampler); Filter/Resonance/Effect category/Effect/FX level/Reverb send/Delay send (per track). For the Sampler they show the sample on the selected Synth key
     only, with a line "Sampler: Synth key k" above them.
   - **PATTERNS** (below SELECTED TRACK): a line "Tempo n   Swing n   Playing/Stopped", then one row per
-    track: Track, Sound (as in ALL TRACKS; on the Sampler the selected Synth key's sample), Pattern (1-6), Length (steps of the selected pattern), Mute, Solo, Playing (the note
+    track: #, Track, Sound (as in ALL TRACKS; on the Sampler the selected Synth key's sample), Pattern (1-6), Length (steps of the selected pattern), Mute, Solo, Playing (the note
     name while the track sounds, e.g. C3; kept at least 150 ms so drum hits are visible).
-  - **ALL TRACKS**: one row per track, columns in the same order as SELECTED TRACK: Track, Category,
+  - The **#** column (first in SELECTED TRACK, PATTERNS and ALL TRACKS) is the track number 1-11, which
+    is also its MIDI channel (Kick 1 ... Sampler 11).
+  - **ALL TRACKS**: one row per track, columns in the same order as SELECTED TRACK: #, Track, Category,
     Sound, Pitch, Pan, Volume, Attack, Decay, EQ High, EQ Low, Filter, Resonance, Effect category,
     Effect (the Single effect, Insertion A), FX level, Reverb send, Delay send.
   - **MASTER**: the master effect (Master Effect 1): Effect category, Effect, FX LEVEL (parameter 1),
