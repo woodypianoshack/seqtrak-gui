@@ -25,6 +25,9 @@ dark mode.
     Category/Sound; Pitch/Pan/Volume/Attack/Decay/EQ High/EQ Low (the sound's settings; per key on
     the Sampler); Filter/Resonance/Effect category/Effect/FX level/Reverb send/Delay send (per track). For the Sampler they show the sample on the selected Synth key
     only, with a line "Sampler: Synth key k" above them.
+  - **PATTERNS** (below SELECTED TRACK): a line "Tempo n   Swing n   Playing/Stopped", then one row per
+    track: Track, Pattern (1-6), Length (steps of the selected pattern), Mute, Solo, Playing (the note
+    name while the track sounds, e.g. C3; kept at least 150 ms so drum hits are visible).
   - **ALL TRACKS**: one row per track, columns in the same order as SELECTED TRACK: Track, Category,
     Sound, Pitch, Pan, Volume, Attack, Decay, EQ High, EQ Low, Filter, Resonance, Effect category,
     Effect (the Single effect, Insertion A), FX level, Reverb send, Delay send.
@@ -48,7 +51,7 @@ dark mode.
 
 | Path | What it is |
 |---|---|
-| `index.html` | The current page: SELECTED TRACK, ALL TRACKS and MASTER tables, all values live |
+| `index.html` | The current page: SELECTED TRACK, PATTERNS, ALL TRACKS and MASTER tables, all values live |
 | `docs/feasibility.md` | Feasibility study |
 | `.claude/launch.json` | Local server: `python3 -m http.server 8737 --bind 127.0.0.1` |
 
@@ -140,7 +143,16 @@ them into this repo).
   for the master WAVE FOLDER). The page reads it from block `31 2t` bytes 15-16 and asks Parameter
   Request `31 2t 15` after an FX knob change. Shown as the number 0-127, as the manual's CC list does.
 - Selected Synth key: Parameter Request `01 10 2C` returns it (and pressing a key sends it).
-- Still undocumented: pattern note data (the official app's `PianoRollSysEx` messages). The official
+- Patterns (found on the device, 2026-12-20; addresses from the Data List p.119/134-135): per track `30 5t`:
+  `0F` selected pattern 0-5, `16`/`18`/`1A`/`1C`/`1E`/`20` length of pattern 1-6 (2 bytes, 7 bits each, 1-128
+  steps), `29` mute (00 off, 7D on). Project `30 40`: `76` tempo, `7C` swing (2 bytes, 128 = 0, -58..+58),
+  `68` solo (0 off, n = track n-1). All readable with Parameter Requests. Sent live: pattern select
+  (`30 5t 0F`; the global pattern select sends it for all 11 tracks, plus `01 10 2A` = pattern), mute
+  (`30 5t 29`), solo (`30 40 68`), play/stop (MIDI Start FA / Stop FC, plus `01 10 20` 01/00), and the
+  notes each track plays (Note On on its channel). Not seen yet: a pattern length change or tempo/swing
+  change sent live (the page re-reads the length after a pattern change and on project load). Mute and
+  solo also send undocumented `01 1t 39`, `01 10 2D`, `01 10 19`.
+- Still undocumented: pattern step/note data (the official app's `PianoRollSysEx` messages). The official
   app is `/Applications/SEQTRAK.app` (Unity/IL2CPP).
 
 ## Conventions

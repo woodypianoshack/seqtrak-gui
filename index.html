@@ -21,6 +21,12 @@
 <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 </table>
 
+<h3>PATTERNS</h3>
+<p id="transport">Tempo ? Swing ? Stopped</p>
+<table border="1" id="patterns">
+<tr><th>Track</th><th>Pattern</th><th>Length</th><th>Mute</th><th>Solo</th><th>Playing</th></tr>
+</table>
+
 <h3>ALL TRACKS</h3>
 <table border="1" id="tracks">
 <tr><th>Track</th><th>Category</th><th>Sound</th><th>Pitch</th><th>Pan</th><th>Volume</th><th>Attack</th><th>Decay</th><th>EQ High</th><th>EQ Low</th><th>Filter</th><th>Resonance</th><th>Effect category</th><th>Effect</th><th>FX level</th><th>Reverb send</th><th>Delay send</th></tr>
@@ -80,6 +86,7 @@ const EFFECTS = {
 const tracks = document.getElementById("tracks");   // row 0 is the names, row t + 1 is track t
 const status = document.getElementById("status");
 const master = document.getElementById("master");
+const patterns = document.getElementById("patterns");   // row 0 is the names, row t + 1 is track t
 let output = null;
 let selected = null;
 const effectOn = [];
@@ -94,6 +101,8 @@ for (let t = 0; t < 11; t++) {
 // F0 43 30 7F 1C 0C 01 10 27 F7  which track is selected? (01 10 2C: which Synth key?)
 // F0 43 30 7F 1C 0C 30 5t 00 F7  what is the volume of track tt? (30 5t 01: the pan)
 // F0 43 30 7F 1C 0C 30 43 00 F7  what is the master effect (Master Effect 1) type?
+// F0 43 30 7F 1C 0C 30 5t aa F7  pattern settings of track tt: 0F selected pattern, 29 mute, 16-20 pattern 1-6 length
+// F0 43 30 7F 1C 0C 30 40 aa F7  project: 76 tempo, 7C swing, 68 solo
 // F0 43 30 7F 1C 0C 31 2t 15 F7  what is the FX LEVEL of track tt?
 // F0 43 30 7F 1C 0C 31 3t 03 F7  what is the Filter of track tt?
 // F0 43 20 7F 1C 0C 11 02 tt F7  send me the sound of track tt
@@ -107,6 +116,14 @@ function askVolumeAndPan(t) {
 }
 function askMaster() {
   output.send([0xF0, 0x43, 0x30, 0x7F, 0x1C, 0x0C, 0x30, 0x43, 0x00, 0xF7]);
+}
+function askPatterns(t) {
+  for (const a of [0x0F, 0x29, 0x16, 0x18, 0x1A, 0x1C, 0x1E, 0x20]) {
+    output.send([0xF0, 0x43, 0x30, 0x7F, 0x1C, 0x0C, 0x30, 0x50 + t, a, 0xF7]);
+  }
+}
+function askProject() {
+  for (const a of [0x76, 0x7C, 0x68]) output.send([0xF0, 0x43, 0x30, 0x7F, 0x1C, 0x0C, 0x30, 0x40, a, 0xF7]);
 }
 function askFxLevel(t) {
   output.send([0xF0, 0x43, 0x30, 0x7F, 0x1C, 0x0C, 0x31, 0x20 + t, 0x15, 0xF7]);
@@ -136,8 +153,42 @@ function showSelected(t) {
   for (const row of [before, t]) {
     if (row === null) continue;
     for (let col = 0; col < 17; col++) setCell(row, col, texts[row][col]);
+    showPatternRow(row);
   }
 }
+
+// PATTERNS: per track the selected pattern (0-5, shown 1-6), the length in steps of each of the 6 patterns,
+// mute, and the note it is playing. Solo is one track or none. The selected track's row is in <strong>.
+const pattern = [];
+const lengths = TRACKS.map(() => []);
+const muted = [];
+const playingNote = [];
+const noteShown = [];
+let solo = 0;   // 0 = no solo, n = track n - 1
+let tempo = "?", swing = "?", playing = false;
+for (let t = 0; t < 11; t++) patterns.insertRow();
+function showPatternRow(t) {
+  const p = pattern[t];
+  const values = [TRACKS[t], p === undefined ? "?" : String(p + 1),
+    lengths[t][p] === undefined ? "?" : String(lengths[t][p]),
+    muted[t] ? "Mute" : "", solo === t + 1 ? "Solo" : "", playingNote[t] || ""];
+  const row = patterns.rows[t + 1];
+  row.innerHTML = "";
+  for (const value of values) {
+    const cell = row.insertCell();
+    cell.textContent = value;
+    if (t === selected) cell.innerHTML = "<strong>" + cell.innerHTML + "</strong>";
+  }
+}
+function showTransport() {
+  document.getElementById("transport").textContent =
+    "Tempo " + tempo + "   Swing " + swing + "   " + (playing ? "Playing" : "Stopped");
+}
+// Note numbers as the Data List writes them: 0 = C-2, 60 = C3.
+function noteName(n) {
+  return ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"][n % 12] + (Math.floor(n / 12) - 2);
+}
+for (let t = 0; t < 11; t++) showPatternRow(t);
 
 // SELECTED TRACK: three tables (part1 - part3), each showing these columns of ALL TRACKS for the selected track.
 // For the Sampler they show the sample on the selected Synth key (the lines of the other keys are left out).
@@ -388,6 +439,53 @@ function onMessage(event) {
     readAgain = setTimeout(readAll, 300);
   }
 
+  // PATTERNS: F0 43 1n 7F 1C 0C 30 5t aa ... F7, sent when you change it on the device, or the answer to askPatterns.
+  // 0F = selected pattern 0-5 (the global pattern select sends it for all tracks), 29 = mute (7D on, 00 off),
+  // 16, 18, ... 20 = length of pattern 1-6 in steps (2 bytes, 7 bits each). Ask the length again after a pattern change.
+  if (yamaha && d[2] >> 4 === 1 && d[6] === 0x30 && d[7] >> 4 === 5 && (d[7] & 0x0F) <= 10) {
+    const t = d[7] & 0x0F;
+    if (d[8] === 0x0F) {
+      pattern[t] = d[9];
+      output.send([0xF0, 0x43, 0x30, 0x7F, 0x1C, 0x0C, 0x30, 0x50 + t, 0x16 + 2 * d[9], 0xF7]);
+    }
+    if (d[8] === 0x29) muted[t] = d[9] !== 0;
+    if (d[8] >= 0x16 && d[8] <= 0x20 && d[8] % 2 === 0) lengths[t][(d[8] - 0x16) / 2] = d[9] * 128 + d[10];
+    showPatternRow(t);
+  }
+  // Project: F0 43 1n 7F 1C 0C 30 40 aa ... F7: 76 tempo (2 bytes), 7C swing (2 bytes, 128 = 0), 68 solo (0 off, n = track n - 1)
+  if (yamaha && d[2] >> 4 === 1 && d[6] === 0x30 && d[7] === 0x40) {
+    if (d[8] === 0x76) tempo = String(d[9] * 128 + d[10]);
+    if (d[8] === 0x7C) swing = signed(d[9] * 128 + d[10], 128);
+    if (d[8] === 0x68) {
+      const before = solo;
+      solo = d[9];
+      if (before) showPatternRow(before - 1);
+      if (solo) showPatternRow(solo - 1);
+    }
+    showTransport();
+  }
+  // Play and stop: MIDI Start (FA), Continue (FB) and Stop (FC)
+  if (d[0] === 0xFA || d[0] === 0xFB) { playing = true; showTransport(); }
+  if (d[0] === 0xFC) {
+    playing = false;
+    showTransport();
+    for (let t = 0; t < 11; t++) if (playingNote[t]) { playingNote[t] = ""; showPatternRow(t); }
+  }
+  // Notes: Note On / Note Off on channel tt while track tt plays. Drum notes are very short, so a note stays
+  // shown for at least 150 ms.
+  if (d[0] >> 4 === 0x9 && (d[0] & 0x0F) <= 10 && d[2] > 0) {
+    const t = d[0] & 0x0F;
+    playingNote[t] = noteName(d[1]);
+    noteShown[t] = performance.now();
+    showPatternRow(t);
+  }
+  if ((d[0] >> 4 === 0x8 || (d[0] >> 4 === 0x9 && d[2] === 0)) && (d[0] & 0x0F) <= 10) {
+    const t = d[0] & 0x0F, name = noteName(d[1]);
+    setTimeout(() => {
+      if (playingNote[t] === name) { playingNote[t] = ""; showPatternRow(t); }
+    }, Math.max(0, 150 - (performance.now() - noteShown[t])));
+  }
+
   // A sound change is Bank Select (CC0, CC32) then Program Change, on channel tt for track tt.
   // A Sampler sample change comes on channel k (the Synth key) with CC0 = 62, so then ask for the Sampler.
   // The SEQTRAK answers in about 15 ms.
@@ -420,7 +518,8 @@ function readAll() {
   for (let col = 2; col < 7; col++) master.cells[col].textContent = "?";
   askSelected();
   askMaster();
-  for (let t = 0; t < 11; t++) setTimeout(() => { if (t < 10) askVolumeAndPan(t); askSound(t); }, t * 150);   // one track at a time
+  askProject();
+  for (let t = 0; t < 11; t++) setTimeout(() => { if (t < 10) askVolumeAndPan(t); askPatterns(t); askSound(t); }, t * 150);   // one track at a time
 }
 </script>
 </body>
