@@ -10,7 +10,7 @@ Status: early steps. The page is plain HTML, the browser's default look with def
 - **SELECTED TRACK**: four small tables with the selected track's values on their own (for the Sampler, the
   sample on the selected Synth key).
 - **ALL TRACKS**: one row per track with the sound category and sound name, Pitch, Pan, Volume,
-  Attack, Decay, Filter, Resonance, the effect category and effect, the reverb/delay send levels and
+  Attack, Decay, Filter, Resonance, the effect category, effect and its FX LEVEL, the reverb/delay send levels and
   EQ High/Low, with the selected track in bold. For the Sampler track, the values that belong to
   each sample are listed per Synth key.
 - **MASTER**: one table with the master effect's category and type, and the touch slider values (FX LEVEL,

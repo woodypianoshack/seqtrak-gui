@@ -21,12 +21,12 @@ dark mode.
   rules, width, align...): only `table`, `tr`, `th`, `td`, `h3`, and `strong` for the selected row.
   A Connect button and, under `<h3>` headings:
   - **SELECTED TRACK**: four separate tables, each a row of names and a row of values: Track/
-    Category/Sound; Pitch/Pan/Volume; Attack/Decay/Filter/Resonance; Effect category/Effect/Reverb
+    Category/Sound; Pitch/Pan/Volume; Attack/Decay/Filter/Resonance; Effect category/Effect/FX LEVEL/Reverb
     send/Delay send/EQ High/EQ Low. For the Sampler they show the sample on the selected Synth key
     only, with a line "Sampler: Synth key k" above them.
   - **ALL TRACKS**: one row per track: Track, Category, Sound, Pitch, Pan, Volume (Sound Design page
     1), Attack, Decay, Filter, Resonance (page 2), Effect category, Effect (the Single effect,
-    Insertion A), Reverb send, Delay send, EQ High, EQ Low (page 3).
+    Insertion A), FX LEVEL, Reverb send, Delay send, EQ High, EQ Low (page 3).
   - **MASTER**: the master effect (Master Effect 1): Effect category, Effect, FX LEVEL (parameter 1),
     Parameter 2, Parameter 3, HIGH PASS, REPEATER. Slider values show "?" until a slider is moved. The selected track's row is in
   `<strong>`. On the Sampler row, the cells that belong to a sample (Category, Sound, Pitch, Pan,
@@ -133,6 +133,11 @@ them into this repo).
   `01 10 2D`, `01 10 2E` Parameter Changes (once also `01 10 26` 01). The page re-reads everything
   (`readAll`, the same requests as on connect) 300 ms after CC120 on channel 11; stopping playback
   may send CC120 too, which only causes a harmless re-read.
+- FX LEVEL (found on the device, 2026-12-20): the FX LEVEL slider in SINGLE mode (manual: SINGLE EFFECT
+  PARAMETER 1) sends CC107 on the track's channel plus Parameter Change `31 2t 15` mm ll (Insertion-A
+  Parameter 10), the same value 0-127. Seen for AMP SIMULATOR 2 and the Synth 1 effect (and `30 43 15`
+  for the master WAVE FOLDER). The page reads it from block `31 2t` bytes 15-16 and asks Parameter
+  Request `31 2t 15` after an FX knob change. Shown as the number 0-127, as the manual's CC list does.
 - Selected Synth key: Parameter Request `01 10 2C` returns it (and pressing a key sends it).
 - Still undocumented: pattern note data (the official app's `PianoRollSysEx` messages). The official
   app is `/Applications/SEQTRAK.app` (Unity/IL2CPP).
