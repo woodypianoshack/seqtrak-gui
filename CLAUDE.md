@@ -16,9 +16,10 @@ dark mode.
   Phases: 0 probe → 1 "now playing" display → 2 selected track → 3 more detail (knob values,
   effect parameters) → 4 pattern view.
 - `index.html` (2026-12-20): **the current page, plain vanilla HTML** (no CSS, no styles, no
-  accessibility controls yet: the user wants baby steps and reads the HTML themselves). Black on
-  white, the browser's default look: **no colour attributes; tables have only `border="1"`** (no
-  rules, width, align...): only `table`, `tr`, `th`, `td`, `h3`, and `strong` for the selected row.
+  accessibility controls yet: the user wants baby steps and reads the HTML themselves). Black on a
+  parchment-coloured page (`<body bgcolor="antiquewhite">`, a standard HTML colour name, the one colour attribute, 2026-12-20), otherwise the
+  browser's default look: **no other colour attributes; tables have only `border="1"`** (no
+  rules, width, align...): only `table`, `tr`, `th`, `td`, `h3`, `br` (between the SELECTED TRACK tables), and `strong` for the selected row.
   Column names use Yamaha's terms in normal sentence case (e.g. FX level, High pass, EQ High). A
   Connect button and, under `<h3>` headings:
   - **SELECTED TRACK**: three separate tables, each a row of names and a row of values: #/Track/
