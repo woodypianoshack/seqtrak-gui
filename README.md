@@ -15,7 +15,7 @@ The SELECTED TRACK, PATTERNS and ALL TRACKS tables start with **#**, the track n
   the sound's settings (Pitch, Pan, Volume, Attack, Decay, EQ High/Low), and the track's settings
   (Filter, Resonance, the effect category, effect and its FX level, reverb/delay sends). For the
   Sampler, the sample on the selected Synth key.
-- **PATTERNS**: tempo, swing and whether the SEQTRAK is playing, then one row per track with the
+- **PATTERNS**: a small table with tempo, swing and Transport (playing or stopped), then one row per track with the
   sound (on the Sampler, the sample on the selected Synth key), the selected pattern (1-6), its length in steps, mute and solo (● when on), and Notes: the note the track is playing.
 - **ALL TRACKS**: the same values, one row per track and in the same order, with the selected track
   in bold. Value columns show a bar instead of the number (SELECTED TRACK shows the bar with the

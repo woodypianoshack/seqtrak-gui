@@ -201,8 +201,10 @@ function showPatternRow(t) {
   }
 }
 function showTransport() {
-  document.getElementById("transport").textContent =
-    "Tempo " + tempo + "   Swing " + swing + "   " + (playing ? "Playing" : "Stopped");
+  const cells = document.getElementById("transport").cells;
+  cells[0].textContent = tempo;
+  cells[1].textContent = swing;
+  cells[2].textContent = playing ? "Playing" : "Stopped";
 }
 // Note numbers as the Data List writes them: 0 = C-2, 60 = C3.
 function noteName(n) {
