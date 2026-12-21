@@ -124,7 +124,7 @@ from the App Store. The page itself does not change.
 
 ## Sources
 
-- Yamaha SEQTRAK Data List (OS V2.00), local copy `../resources/SEQTRAK_resources/reference/yamaha-docs/SEQTRAK_data_list_En_D0.md`
+- Yamaha SEQTRAK Data List (OS V2.00), local copy in the SEQTRAK_resources repo, `reference/yamaha-docs/SEQTRAK_data_list_En_D0.md`
 - Yamaha SEQTRAK app 2.0.0 for macOS, `/Applications/SEQTRAK.app` (code names only)
 - TweakTrak announcement: https://www.elektronauts.com/t/yamaha-seqtrak/206901/1641?page=80
 - Similar work on Yamaha Montage SysEx: https://arachsys.github.io/montage/sysex

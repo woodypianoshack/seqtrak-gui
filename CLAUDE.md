@@ -106,8 +106,8 @@ The live site is https://woodypianoshack.github.io/seqtrak-gui/ (updates a minut
 
 ## Protocol reference: seqtrak-docs (consult it first)
 
-Before any protocol work, read the community protocol reference **seqtrak-docs**: the sibling folder
-`../seqtrak-docs` next to this repo, cloned from https://github.com/jaeggerr/seqtrak-docs (MIT licence,
+Before any protocol work, read the community protocol reference **seqtrak-docs**: the
+seqtrak-docs repo in the project folder (third-party, read only), cloned from https://github.com/jaeggerr/seqtrak-docs (MIT licence,
 written for LLMs: start with its `AGENTS.md`; tables in `docs/`, CSV in `data/`, e.g. `data/parameters.csv`
 has every address with range, default and display range, plus a hardware-verified column). Refer to it;
 do not copy its content into this repo. Where it disagrees with our own findings on the device, say so.
@@ -115,9 +115,9 @@ Used by the page from its live-state table (`01 10 xx`): `15` CurrentProject, `0
 SequencerStatus, `01 1p 3C` PartAwmType (track type). Not used yet: `16` CurrentProjectName (answered empty
 on our SEQTRAK), `1E` EffectModeSelect (our unknown), `01 1p 39` PatternKnobMode.
 
-## Protocol sources (local, in the sibling repo)
+## Protocol sources (local, in the SEQTRAK_resources repo)
 
-Yamaha docs live in `../resources/SEQTRAK_resources/reference/yamaha-docs/` (copyrighted, never copy
+Yamaha docs live in the SEQTRAK_resources repo, `reference/yamaha-docs/` (copyrighted, never copy
 them into this repo).
 
 - `SEQTRAK_data_list_En_D0.md`: MIDI Data Format p.111–116, Bank/Program table p.117–118, Parameter
@@ -125,7 +125,7 @@ them into this repo).
   p.61 (effect name ↔ type MSB/LSB), Effect Parameters p.64. Each page starts with `<!-- page N -->`.
 - `SEQTRAK_user_guide_En_D0.md`: operations; chapter 14 is the app, 15 connections, 16 settings.
 - `data/sounds.json` in that repo: all 2,424 preset sounds `[engine, category, number, name]`.
-- The sibling repo's `CLAUDE.md` and `docs/controls-layout.md` give the panel's control names; use them.
+- The SEQTRAK_resources repo's `CLAUDE.md` and `docs/controls-layout.md` give the panel's control names; use them.
 
 ## Protocol essentials
 
