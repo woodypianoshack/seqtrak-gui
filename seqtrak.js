@@ -54,8 +54,8 @@ for (let t = 0; t < 11; t++) {
   const row = tracks.insertRow();
   row.insertCell().textContent = String(t + 1);   // # = track number 1-11, also its MIDI channel
   row.insertCell().textContent = TRACKS[t];
-  // Mono/Poly Mode (col 3 here) is empty except on Synth 1, Synth 2 and DX
-  for (let col = 1; col < 18; col++) row.insertCell().textContent = col === 3 ? "" : "?";
+  // Mode (col 3 here) is empty except on Synth 1, Synth 2 and DX
+  for (let col = 1; col < 18; col++) row.insertCell().textContent = col === 3 && (t < 7 || t > 9) ? "" : "?";
 }
 
 // Messages we send (all only read):
@@ -64,7 +64,7 @@ for (let t = 0; t < 11; t++) {
 // F0 43 30 7F 1C 0C 30 43 00 F7  what is the master effect (Master Effect 1) type?
 // F0 43 30 7F 1C 0C 30 5t aa F7  pattern settings of track tt: 0F selected pattern, 29 mute, 16-20 pattern 1-6 length
 // F0 43 30 7F 1C 0C 30 40 aa F7  project: 76 tempo, 7C swing, 68 solo, 7F key, 7E scale, 66 volume
-// F0 43 30 7F 1C 0C 01 10 aa F7  15 which project is loaded (0-7)? 02 the battery level (0-100)?
+// F0 43 30 7F 1C 0C 01 10 aa F7  15 which project is loaded (0-7)? 02 the battery level (0-100)? 20 playing?
 // F0 43 30 7F 1C 0C 31 2t 15 F7  what is the FX LEVEL of track tt?
 // F0 43 30 7F 1C 0C 31 3t 03 F7  what is the Filter of track tt?
 // F0 43 20 7F 1C 0C 11 02 tt F7  send me the sound of track tt
@@ -89,6 +89,7 @@ function askProject() {
     output.send([0xF0, 0x43, 0x30, 0x7F, 0x1C, 0x0C, 0x30, 0x40, a, 0xF7]);
   }
   output.send([0xF0, 0x43, 0x30, 0x7F, 0x1C, 0x0C, 0x01, 0x10, 0x15, 0xF7]);
+  output.send([0xF0, 0x43, 0x30, 0x7F, 0x1C, 0x0C, 0x01, 0x10, 0x20, 0xF7]);
   askBattery();
 }
 function askBattery() {
@@ -108,7 +109,7 @@ function askSound(t) {
 // The selected track's row is shown in <strong>.
 // A text with several lines (the Sampler's samples) gets a <br> between the lines.
 // Column 17 (Mono/Poly Mode) was added later and is shown after Sound: ORDER is the order of the columns on the page.
-const texts = TRACKS.map(name => [name, ...Array(16).fill("?"), ""]);
+const texts = TRACKS.map((name, t) => [name, ...Array(16).fill("?"), t >= 7 && t <= 9 ? "?" : ""]);
 const ORDER = [0, 1, 2, 17, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
 // METERS: the value columns also show a bar, so the page can be scanned at a glance.
 // Range of each column [lowest, highest] as the page shows the value (see the Data List):
@@ -191,27 +192,31 @@ const lengths = TRACKS.map(() => []);
 const muted = [];
 const playingNote = [];
 const noteShown = [];
-let solo = 0;   // 0 = no solo, n = track n - 1
-let tempo = "?", swing = "?", playing = false;
+let solo = null;   // 0 = no solo, n = track n - 1, null = not read yet
+let tempo = "?", swing = "?", playing = null;   // null: not known yet
 for (let t = 0; t < 11; t++) patterns.insertRow();
 function showPatternRow(t) {
   const p = pattern[t];
   // The Sampler has one sample per Synth key: show the selected key's
   const sounds = (texts[t][2] || "").split("\n");
   const values = [String(t + 1), TRACKS[t], sounds.length === 7 ? sounds[selectedKey] : sounds[0],
-    p === undefined ? "?" : String(p + 1),
+    p === undefined ? "?" : String(p + 1),   // shown as a bar, see below
     lengths[t][p] === undefined ? "?" : String(lengths[t][p]),
-    muted[t] ? DOT : "", solo === t + 1 ? DOT : "", playingNote[t] || ""];
+    muted[t] === undefined ? "?" : muted[t] ? DOT : "",
+    solo === null ? "?" : solo === t + 1 ? DOT : "", playingNote[t] || ""];
   const row = patterns.rows[t + 1];
   row.innerHTML = "";
   for (const [i, value] of values.entries()) {
     const cell = row.insertCell();
     cell.textContent = value;
-    if (i === 5 || i === 6) cell.className = "onoff";   // Mute and Solo
+    if ((i === 5 || i === 6) && value === DOT) cell.className = "onoff";   // Mute and Solo
+    if (i === 5 || i === 6) cell.align = "center";
+    if (i === 3 && p !== undefined) cell.innerHTML = patternBar(p);
     if (t === selected) cell.innerHTML = "<strong>" + cell.innerHTML + "</strong>";
   }
 }
-// The table at the top: Project, Tempo, Swing, Transport, Key, Scale, Project volume, Battery. A value with a range gets a bar.
+// The table at the top: Project, Tempo, Swing, Transport, Key, Scale, Project volume, Battery.
+// A value with a range gets a bar.
 // F0 43 1n 7F 1C 0C 01 10 15 pp F7: project pp + 1 is loaded; 01 10 02 vv: the battery is at vv %.
 function projectCell(i, text, range) {
   const cell = document.getElementById("project").cells[i];
@@ -219,13 +224,21 @@ function projectCell(i, text, range) {
 }
 function onProjectState(d) {
   if (d[6] === 0x01 && d[7] === 0x10 && d[8] === 0x15) projectCell(0, String(d[9] + 1));
+  // 01 10 20 vv: the sequencer is playing (01) or stopped (00); sent on play and stop, and asked on connect
+  if (d[6] === 0x01 && d[7] === 0x10 && d[8] === 0x20) { playing = d[9] === 1; showTransport(); }
   if (d[6] === 0x01 && d[7] === 0x10 && d[8] === 0x02) projectCell(7, d[9] + "%", [0, 100]);
 }
 setInterval(() => { if (output) askBattery(); }, 60000);   // the battery level is not sent by itself
+// The selected pattern as a bar of 6 segments, one per pattern, the selected one filled. The number is in the
+// title (shown when the mouse rests on it) and read out by screen readers.
+function patternBar(p) {
+  const fill = `<span class="fill" style="left: ${p * 100 / 6}%; width: ${100 / 6}%"></span>`;
+  return `<span class="bar patterns" role="img" title="Pattern ${p + 1}" aria-label="Pattern ${p + 1}">${fill}</span>`;
+}
 function showTransport() {
   projectCell(1, tempo);
   projectCell(2, swing);
-  projectCell(3, playing ? "Playing" : "Stopped");
+  projectCell(3, playing === null ? "?" : playing ? "Playing" : "Stopped");
 }
 // Note numbers as the Data List writes them: 0 = C-2, 60 = C3.
 function noteName(n) {
@@ -520,6 +533,7 @@ function onPatternChange(d) {
     if (d[8] === 0x68) {
       const before = solo;
       solo = d[9];
+      if (before === null) for (let t = 0; t < 11; t++) showPatternRow(t);   // the first answer: all rows
       if (before) showPatternRow(before - 1);
       if (solo) showPatternRow(solo - 1);
     }

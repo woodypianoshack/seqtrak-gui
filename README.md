@@ -14,12 +14,12 @@ The SELECTED TRACK, PATTERNS and ALL TRACKS tables start with **#**, the track n
 - **Top table**: project number, tempo, swing, Transport (playing or stopped), Key, Scale, project volume
   and battery level.
 - **SELECTED TRACK**: three small tables with the selected track's values on their own: the sound
-  (and Mono/Poly Mode on Synth 1, Synth 2 and DX),
+  (and Mode: Mono, Poly or Chord on Synth 1, Synth 2 and DX),
   the sound's settings (Pitch, Pan, Volume, Attack, Decay, EQ High/Low), and the track's settings
   (Filter, Resonance, the effect category, effect and its FX level, reverb/delay sends). For the
   Sampler, the sample on the selected Synth key.
 - **PATTERNS**: one row per track with the
-  sound (on the Sampler, the sample on the selected Synth key), the selected pattern (1-6), its length in steps, mute and solo (● when on), and Notes: the note the track is playing.
+  sound (on the Sampler, the sample on the selected Synth key), the selected pattern (a bar of six segments, one per pattern), its length in steps, mute and solo (● when on), and Activity: the note the track is playing.
 - **ALL TRACKS**: the same values, one row per track and in the same order, with the selected track
   in bold. Value columns show a bar instead of the number (SELECTED TRACK shows the bar with the
   number under it); values around zero (Pan, Pitch, EQ, Filter) fill from a centre line. For the Sampler track, the values that belong to each sample are listed per Synth key.

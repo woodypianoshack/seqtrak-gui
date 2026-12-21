@@ -31,28 +31,31 @@ dark mode.
   Parameter 2, Parameter 3, High pass, Repeater, 0-127) show the bar then the value once moved (`barHtml`). The value is on its own line
   under the bar (`.value`, min 5em wide, tabular digits; bar cells centred) so columns keep their width. All script is in `seqtrak.js`. No accessibility controls yet: the user wants baby steps
   and reads the files themselves.
-  Column names use Yamaha's terms in normal sentence case (e.g. FX level, High pass, EQ High). A
+  Column names use Yamaha's terms in normal sentence case (e.g. FX level, High pass, EQ High). Every value shows "?"
+  until it is read (before connecting too). A
   Connect button and, under `<h3>` headings:
   - **Top table** (above SELECTED TRACK, 2026-12-20): Project (number 1-8, `01 10 15`), Tempo, Swing,
-    Transport (Playing/Stopped; moved here from PATTERNS), Key (`30 40 7F`, shown as the Data List writes it,
+    Transport (Playing/Stopped, from `01 10 20` SequencerStatus, asked on connect and sent on
+    play/stop, and MIDI Start/Stop; moved here from PATTERNS), Key (`30 40 7F`, shown as the Data List writes it,
     0 ... +11), Scale (`30 40 7E`, Scale 1-8), Project volume (`30 40 66`, bar), Battery (`01 10 02`, %, bar;
     asked again every minute). Asked on connect and project load. The project name has no Parameter Request
     (one byte only); not shown.
   - **SELECTED TRACK**: three separate tables, each a row of names and a row of values: #/Track/
-    Category/Sound/Mono/Poly Mode; Pitch/Pan/Volume/Attack/Decay/EQ High/EQ Low (the sound's settings; per key on
+    Category/Sound/Mode; Pitch/Pan/Volume/Attack/Decay/EQ High/EQ Low (the sound's settings; per key on
     the Sampler); Filter/Resonance/Effect category/Effect/FX level/Reverb send/Delay send (per track). For the Sampler they show the sample on the selected Synth key
     only, with a line "Sampler: Synth key k" above them.
   - **PATTERNS** (below SELECTED TRACK): one row per
-    track: #, Track, Sound (as in ALL TRACKS; on the Sampler the selected Synth key's sample), Pattern (1-6), Length (steps of the selected pattern), Mute and Solo (a centred dimgray filled circle ● when on,
-    empty when off), Notes (the note name while the track sounds, e.g. C3; kept at least 150 ms so drum
+    track: #, Track, Sound (as in ALL TRACKS; on the Sampler the selected Synth key's sample), Pattern (a bar of 6 segments,
+    the selected one filled; the number in its title and aria-label, `patternBar`), Length (steps of the selected pattern), Mute and Solo (a centred dimgray filled circle ● when on,
+    empty when off), Activity (the note name while the track sounds, e.g. C3; kept at least 150 ms so drum
     hits are visible).
   - The **#** column (first in SELECTED TRACK, PATTERNS and ALL TRACKS) is the track number 1-11, which
     is also its MIDI channel (Kick 1 ... Sampler 11).
   - **ALL TRACKS**: one row per track, columns in the same order as SELECTED TRACK: #, Track, Category,
-    Sound, Mono/Poly Mode (Data List term; Mono/Poly/Chord, only Synth 1, Synth 2, DX: block `31 1t` byte 23,
+    Sound, Mode (Data List: Mono/Poly Mode; Mono/Poly/Chord, only Synth 1, Synth 2, DX: block `31 1t` byte 23,
     live CC26 = 0/1/2; stored as `texts` column 17, shown after Sound via `ORDER`), Pitch, Pan, Volume, Attack, Decay, EQ High, EQ Low, Filter, Resonance, Effect category,
     Effect (the Single effect, Insertion A), FX level, Reverb send, Delay send.
-  - **MASTER**: the master effect (Master Effect 1): Effect category, Effect, FX LEVEL (parameter 1),
+  - **MASTER**: the master effect (Master Effect 1): Effect category, Effect, FX level (Parameter 1),
     Parameter 2, Parameter 3, HIGH PASS, REPEATER. Slider values show "?" until a slider is moved. The selected track's row is in
   `<strong>`. On the Sampler row, the cells that belong to a sample (Category, Sound, Pitch, Pan,
   Volume, Attack, Decay, EQ) have 7 lines, one per Synth key (`<br>` between); Filter, Resonance,
@@ -74,6 +77,11 @@ dark mode.
   (`30 40 7E`). Add a lookup table of the scale names. The default scales are in the User Guide figure
   in 7.4 "Changing the Scale" (p.48); a project's scales can be edited in the app, so check whether the
   device sends the scale's notes or name.
+- Track types (2026-12-21, investigated, not built): drum parts 0-6 can be re-typed DRUM / SYNTH / DRUMKIT
+  (front panel or app; seqtrak-docs `docs/13-track-types.md`). The page's Track names are a fixed list
+  (`TRACKS`), and Pitch, Mode and the Attack/Decay addresses are chosen by track number. To follow it: read
+  `01 1p 3C` PartAwmType (1 Drum, 2 Synth, 3 DrumKit) on connect and project load, listen for the
+  unsolicited `01 33 00` / `01 1p 3C`, and pick columns by type instead of number.
 
 ## Layout
 
