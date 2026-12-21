@@ -1,4 +1,17 @@
 const TRACKS = ["Kick", "Snare", "Clap", "Hat 1", "Hat 2", "Perc 1", "Perc 2", "Synth 1", "Synth 2", "DX", "Sampler"];
+// Track type (01 1t 3C): 1 Drum, 2 Synth, 3 DrumKit, 4 DX, 5 Sampler. Only the drum tracks 1-7 can change type
+// (Drum, DrumKit or Synth); the SEQTRAK sends 01 1t 3C when one changes. A drum track of another type shows it
+// after its name, e.g. "Perc 2 (Synth)".
+const TYPE_NAMES = { 1: "Drum", 2: "Synth", 3: "DrumKit", 4: "DX", 5: "Sampler" };
+const trackType = [1, 1, 1, 1, 1, 1, 1, 2, 2, 4, 5];
+function trackName(t) {
+  if (t > 6 || trackType[t] === 1) return TRACKS[t];
+  return TRACKS[t] + " (" + (TYPE_NAMES[trackType[t]] || "type " + trackType[t]) + ")";
+}
+// Synth tracks and DX have Mode (Mono/Poly/Chord) on Sound Design knob 2, and no Pitch
+function hasMode(t) {
+  return trackType[t] === 2 || trackType[t] === 4;
+}
 const DRUM = ["Kick", "Snare", "Rim", "Clap", "Snap", "Closed HiHat", "Open HiHat", "Shaker / Tambourine",
   "Ride", "Crash", "Tom", "Bell", "Conga / Bongo", "World", "SFX"];
 const SYNTH = ["Bass", "Synth Lead", "Piano", "Keyboard", "Organ", "Pad", "Strings", "Brass", "Woodwind",
@@ -55,7 +68,7 @@ for (let t = 0; t < 11; t++) {
   row.insertCell().textContent = String(t + 1);   // # = track number 1-11, also its MIDI channel
   row.insertCell().textContent = TRACKS[t];
   // Mode (col 3 here) is empty except on Synth 1, Synth 2 and DX
-  for (let col = 1; col < 18; col++) row.insertCell().textContent = col === 3 && (t < 7 || t > 9) ? "" : "?";
+  for (let col = 1; col < 18; col++) row.insertCell().textContent = col === 3 && !hasMode(t) ? "" : "?";
 }
 
 // Messages we send (all only read):
@@ -92,6 +105,9 @@ function askProject() {
   output.send([0xF0, 0x43, 0x30, 0x7F, 0x1C, 0x0C, 0x01, 0x10, 0x20, 0xF7]);
   askBattery();
 }
+function askTypes() {
+  for (let t = 0; t < 7; t++) output.send([0xF0, 0x43, 0x30, 0x7F, 0x1C, 0x0C, 0x01, 0x10 + t, 0x3C, 0xF7]);
+}
 function askBattery() {
   output.send([0xF0, 0x43, 0x30, 0x7F, 0x1C, 0x0C, 0x01, 0x10, 0x02, 0xF7]);
 }
@@ -109,7 +125,7 @@ function askSound(t) {
 // The selected track's row is shown in <strong>.
 // A text with several lines (the Sampler's samples) gets a <br> between the lines.
 // Column 17 (Mono/Poly Mode) was added later and is shown after Sound: ORDER is the order of the columns on the page.
-const texts = TRACKS.map((name, t) => [name, ...Array(16).fill("?"), t >= 7 && t <= 9 ? "?" : ""]);
+const texts = TRACKS.map((name, t) => [name, ...Array(16).fill("?"), hasMode(t) ? "?" : ""]);
 const ORDER = [0, 1, 2, 17, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
 // METERS: the value columns also show a bar, so the page can be scanned at a glance.
 // Range of each column [lowest, highest] as the page shows the value (see the Data List):
@@ -199,7 +215,7 @@ function showPatternRow(t) {
   const p = pattern[t];
   // The Sampler has one sample per Synth key: show the selected key's
   const sounds = (texts[t][2] || "").split("\n");
-  const values = [String(t + 1), TRACKS[t], sounds.length === 7 ? sounds[selectedKey] : sounds[0],
+  const values = [String(t + 1), texts[t][0], sounds.length === 7 ? sounds[selectedKey] : sounds[0],
     p === undefined ? "?" : String(p + 1),   // shown as a bar, see below
     lengths[t][p] === undefined ? "?" : String(lengths[t][p]),
     muted[t] === undefined ? "?" : muted[t] ? DOT : "",
@@ -223,12 +239,22 @@ function projectCell(i, text, range) {
   cell.innerHTML = range ? `${barHtml(range, text)}<span class="value">${escapeHtml(text)}</span>` : escapeHtml(text);
 }
 function onProjectState(d) {
+  // F0 43 1n 7F 1C 0C 01 1t 3C vv F7: track tt is of type vv (asked on connect, and sent when it changes)
+  if (d[6] === 0x01 && d[7] >> 4 === 1 && (d[7] & 0x0F) <= 6 && d[8] === 0x3C) setType(d[7] & 0x0F, d[9]);
   if (d[6] === 0x01 && d[7] === 0x10 && d[8] === 0x15) projectCell(0, String(d[9] + 1));
   // 01 10 20 vv: the sequencer is playing (01) or stopped (00); sent on play and stop, and asked on connect
   if (d[6] === 0x01 && d[7] === 0x10 && d[8] === 0x20) { playing = d[9] === 1; showTransport(); }
   if (d[6] === 0x01 && d[7] === 0x10 && d[8] === 0x02) projectCell(7, d[9] + "%", [0, 100]);
 }
-setInterval(() => { if (output) askBattery(); }, 60000);   // the battery level is not sent by itself
+setInterval(() => { if (output) askBattery(); }, 60000);
+function setType(t, type) {
+  if (trackType[t] === type) return;
+  trackType[t] = type;
+  setCell(t, 0, trackName(t));
+  setCell(t, 17, hasMode(t) ? "?" : "");
+  showPatternRow(t);
+  askSound(t);   // Pitch, Mode, Attack and Decay depend on the type
+}   // the battery level is not sent by itself
 // The selected pattern as a bar of 6 segments, one per pattern, the selected one filled. The number is in the
 // title (shown when the mouse rests on it) and read out by screen readers.
 function patternBar(p) {
@@ -326,10 +352,10 @@ function showBlock(b, t, data) {
     setCell(t, 2, name || "none");
   }
   if (b === 1) {
-    if (t <= 6) setCell(t, 3, signed(data[0x1C]));
-    if (t >= 7 && t <= 9) setCell(t, 3, "-");
-    if (t >= 7 && t <= 9) setCell(t, 17, MONO_POLY[data[0x23]] || "?");   // Mono/Poly Mode
-    const [attack, decay] = t <= 6 ? [0x2C, 0x2D] : t <= 8 ? [0x2C, 0x00] : [0x01, 0x02];
+    if (t <= 9 && !hasMode(t)) setCell(t, 3, signed(data[0x1C]));   // drum Pitch (Note Shift)
+    if (hasMode(t)) setCell(t, 3, "-");
+    if (hasMode(t)) setCell(t, 17, MONO_POLY[data[0x23]] || "?");   // Mode (Mono/Poly Mode)
+    const [attack, decay] = trackType[t] === 2 ? [0x2C, 0x00] : trackType[t] === 4 ? [0x01, 0x02] : [0x2C, 0x2D];
     if (t <= 9) setCell(t, 6, signed(data[attack]));
     if (t <= 9) setCell(t, 7, signed(data[decay]));
     setCell(t, 15, String(data[0x19]));
@@ -557,9 +583,11 @@ function onKnob(d) {
 
   // Pitch knob of a drum track: CC25 on channel tt (tt = 0-6)
   // Volume, Pan, Reverb send and Delay send knobs: CC7, CC10, CC91 and CC94 on channel tt
-  if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 6 && d[1] === 25) setCell(d[0] & 0x0F, 3, signed(d[2]));
-  // Mono/Poly Mode knob of Synth 1, Synth 2 and DX: CC26 = 0 Mono, 1 Poly, 2 Chord on channel tt (tt = 7-9)
-  if (d[0] >> 4 === 0xB && (d[0] & 0x0F) >= 7 && (d[0] & 0x0F) <= 9 && d[1] === 26) {
+  if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 6 && trackType[d[0] & 0x0F] !== 2 && d[1] === 25) {
+    setCell(d[0] & 0x0F, 3, signed(d[2]));
+  }
+  // Mode knob of a Synth track or DX: CC26 = 0 Mono, 1 Poly, 2 Chord on channel tt
+  if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 9 && hasMode(d[0] & 0x0F) && d[1] === 26) {
     setCell(d[0] & 0x0F, 17, MONO_POLY[d[2]] || "?");
   }
   if (d[0] >> 4 === 0xB && (d[0] & 0x0F) <= 9 && d[1] === 7) setCell(d[0] & 0x0F, 5, String(d[2]));
@@ -621,7 +649,11 @@ function onPlay(d) {
 const bank = [];
 function onSoundChange(d) {
   if (d[0] >> 4 === 0xB && d[1] === 0) bank[d[0] & 0x0F] = d[2];
-  if (d[0] >> 4 === 0xC && (d[0] & 0x0F) <= 10) askSound(bank[d[0] & 0x0F] === 62 ? 10 : d[0] & 0x0F);
+  // A DrumKit key's sound change comes on channel k (the key) with CC0 = 32 + the drum track, so ask for that track.
+  if (d[0] >> 4 === 0xC && (d[0] & 0x0F) <= 10) {
+    const b = bank[d[0] & 0x0F];
+    askSound(b === 62 ? 10 : b >= 32 && b <= 38 ? b - 32 : d[0] & 0x0F);
+  }
 }
 
 // Connect when the page opens. Chrome asks for MIDI permission the first time only.
@@ -646,6 +678,7 @@ async function connect() {
 // so they go back to "?".
 function readAll() {
   for (let col = 2; col < 7; col++) master.cells[col].textContent = "?";
+  askTypes();   // first: the sound answers depend on the type
   askSelected();
   askMaster();
   askProject();

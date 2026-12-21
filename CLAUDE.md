@@ -49,6 +49,13 @@ dark mode.
     the selected one filled; the number in its title and aria-label, `patternBar`), Length (steps of the selected pattern), Mute and Solo (a centred dimgray filled circle ● when on,
     empty when off), Activity (the note name while the track sounds, e.g. C3; kept at least 150 ms so drum
     hits are visible).
+  - **Track types** (2026-12-21, tested on the device with Perc 2 set to Synth): the drum tracks 1-7 can be
+    Drum, Synth or DrumKit (User Guide 6.7; seqtrak-docs `docs/13-track-types.md`). The page asks `01 1t 3C`
+    (1 Drum, 2 Synth, 3 DrumKit, 4 DX, 5 Sampler) for tracks 1-7 on connect and project load; the SEQTRAK
+    sends `01 33 00` (track, type), `01 1t 3C` and `01 33 01` (done) by itself when one is changed. A drum
+    track of another type shows it after its name ("Perc 2 (Synth)") in every table (`trackName`). A Synth
+    track (and DX) has Mode (`31 1t 23`, CC26) and Pitch "-" (`hasMode`); Synth Attack/Decay are `2C`/`00`.
+    Tracks 8-11 are fixed.
   - The **#** column (first in SELECTED TRACK, PATTERNS and ALL TRACKS) is the track number 1-11, which
     is also its MIDI channel (Kick 1 ... Sampler 11).
   - **ALL TRACKS**: one row per track, columns in the same order as SELECTED TRACK: #, Track, Category,
@@ -77,11 +84,9 @@ dark mode.
   (`30 40 7E`). Add a lookup table of the scale names. The default scales are in the User Guide figure
   in 7.4 "Changing the Scale" (p.48); a project's scales can be edited in the app, so check whether the
   device sends the scale's notes or name.
-- Track types (2026-12-21, investigated, not built): drum parts 0-6 can be re-typed DRUM / SYNTH / DRUMKIT
-  (front panel or app; seqtrak-docs `docs/13-track-types.md`). The page's Track names are a fixed list
-  (`TRACKS`), and Pitch, Mode and the Attack/Decay addresses are chosen by track number. To follow it: read
-  `01 1p 3C` PartAwmType (1 Drum, 2 Synth, 3 DrumKit) on connect and project load, listen for the
-  unsolicited `01 33 00` / `01 1p 3C`, and pick columns by type instead of number.
+- Track type DrumKit: only labelled ("Kick (DrumKit)"); its 7 per-key sounds (like the Sampler) are not shown.
+  A DrumKit key's sound change (Bank MSB 32 + track, Program Change on the key's channel) re-reads that
+  drum track. Needs testing on the device before more.
 
 ## Layout
 

@@ -8,6 +8,9 @@ USB-C or Bluetooth MIDI with the Web MIDI API, so there is nothing to install.
 
 Status: early steps. The page is plain tables on a parchment background (`index.html` is the
 content, `style.css` the few looks plain HTML cannot do (single faint cell borders, cell spacing, no wrapping), `seqtrak.js` the script), with:
+A drum track switched to Synth or DrumKit on the SEQTRAK shows it after its name, e.g. "Perc 2 (Synth)"; a
+Synth track then shows Mode instead of Pitch.
+
 The SELECTED TRACK, PATTERNS and ALL TRACKS tables start with **#**, the track number 1-11, which is also the track's MIDI channel
 (Kick = 1 ... Sampler = 11).
 
