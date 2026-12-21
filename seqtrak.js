@@ -632,7 +632,7 @@ function onPlay(d) {
     for (let t = 0; t < 11; t++) if (playingNote[t]) { playingNote[t] = ""; showPatternRow(t); }
   }
 
-  // Notes: Note On / Note Off on channel tt while track tt plays. Drum notes are very short, so a note stays
+  // Activity: Note On / Note Off on channel tt while track tt plays. Drum notes are very short, so a note stays
   // shown for at least 150 ms.
   if (d[0] >> 4 === 0x9 && (d[0] & 0x0F) <= 10 && d[2] > 0) {
     const t = d[0] & 0x0F;

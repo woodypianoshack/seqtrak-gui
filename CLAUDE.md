@@ -60,7 +60,7 @@ dark mode.
   - The **#** column (first in SELECTED TRACK, PATTERNS and ALL TRACKS) is the track number 1-11, which
     is also its MIDI channel (Kick 1 ... Sampler 11).
   - **ALL TRACKS**: one row per track, columns in the same order as SELECTED TRACK: #, Track, Category,
-    Sound, Mode (Data List: Mono/Poly Mode; Mono/Poly/Chord, only Synth 1, Synth 2, DX: block `31 1t` byte 23,
+    Sound, Mode (Data List: Mono/Poly Mode; Mono/Poly/Chord, only Synth 1, Synth 2, DX and Synth-type drum tracks: block `31 1t` byte 23,
     live CC26 = 0/1/2; stored as `texts` column 17, shown after Sound via `ORDER`), Pitch, Pan, Volume, Attack, Decay, EQ High, EQ Low, Filter, Resonance, Effect category,
     Effect (the Single effect, Insertion A), FX level, Reverb send, Delay send.
   - **MASTER**: the master effect (Master Effect 1): Effect category, Effect, FX level (Parameter 1),
@@ -93,9 +93,9 @@ dark mode.
 
 | Path | What it is |
 |---|---|
-| `index.html` | The current page's layout only: headings and the SELECTED TRACK, PATTERNS, ALL TRACKS and MASTER tables (one element per line, 2 spaces per level) |
-| `style.css` | Only what plain HTML cannot do: single fainter (darkgray) cell borders, horizontal cell padding, no wrapping, system sans-serif font, value bars (2026-12-20) |
-| `seqtrak.js` | All the script (Web MIDI, requests, decoding, live updates), loaded at the end of the body (2026-12-20). `onMessage` passes each message to `onBulk`, `onSelect`, `onEffectChange`, `onSoundSetting`, `onPatternChange` (SysEx) or `onKnob`, `onMasterSlider`, `onProjectLoad`, `onPlay`, `onSoundChange` (channel messages). Lines up to 120 characters, 2-space indent |
+| `index.html` | The current page's layout only: the top table, headings and the SELECTED TRACK, PATTERNS, ALL TRACKS and MASTER tables (one element per line, 2 spaces per level) |
+| `style.css` | Only what plain HTML cannot do: single fainter (darkgray) cell borders, horizontal cell padding, no wrapping, system sans-serif font, value bars and the 6-segment Pattern bar, dimgray Mute/Solo circles |
+| `seqtrak.js` | All the script (Web MIDI, requests, decoding, live updates), loaded at the end of the body (2026-12-20). `onMessage` passes each message to `onBulk`, `onSelect`, `onEffectChange`, `onSoundSetting`, `onPatternChange`, `onProjectState` (SysEx) or `onKnob`, `onMasterSlider`, `onProjectLoad`, `onPlay`, `onSoundChange` (channel messages). Lines up to 120 characters, 2-space indent |
 | `docs/feasibility.md` | Feasibility study |
 | `.claude/launch.json` | Local server: `python3 -m http.server 8737 --bind 127.0.0.1` |
 
@@ -111,9 +111,9 @@ Before any protocol work, read the community protocol reference **seqtrak-docs**
 written for LLMs: start with its `AGENTS.md`; tables in `docs/`, CSV in `data/`, e.g. `data/parameters.csv`
 has every address with range, default and display range, plus a hardware-verified column). Refer to it;
 do not copy its content into this repo. Where it disagrees with our own findings on the device, say so.
-Not used by the page yet but useful (from its live-state table, `01 10 xx`): `15` CurrentProject 0-7
-(verified there), `16` CurrentProjectName, `02` Battery 0-100, `1E` EffectModeSelect (our unknown),
-`20` SequencerStatus, `01 1p 39` PatternKnobMode.
+Used by the page from its live-state table (`01 10 xx`): `15` CurrentProject, `02` Battery, `20`
+SequencerStatus, `01 1p 3C` PartAwmType (track type). Not used yet: `16` CurrentProjectName (answered empty
+on our SEQTRAK), `1E` EffectModeSelect (our unknown), `01 1p 39` PatternKnobMode.
 
 ## Protocol sources (local, in the sibling repo)
 
@@ -187,7 +187,8 @@ them into this repo).
   (+ `30 43 09`), master effect parameters 2 and 3. The FX Page button sends `01 10 1A` 01 (page 2) /
   00 (page 1), with `01 10 2E` 34 then 03 (index display). The stored parameter address differs per
   effect type, so the page shows the slider (CC) values only. Unknown: `01 10 1E`, `01 10 31`.
-- Project switch (found on the device, 2026-12-20): no project-number message seen reliably. Loading a
+- Project switch (found on the device, 2026-12-20): no project-number message seen reliably (the page asks
+  `01 10 15` CurrentProject when it re-reads). Loading a
   project sends All Sound Off (CC120 = 0) on channels 1-11, then a burst of undocumented `01 1t 39`,
   `01 10 2D`, `01 10 2E` Parameter Changes (once also `01 10 26` 01). The page re-reads everything
   (`readAll`, the same requests as on connect) 300 ms after CC120 on channel 11; stopping playback
