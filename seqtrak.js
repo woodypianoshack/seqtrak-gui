@@ -68,7 +68,10 @@ for (let t = 0; t < 11; t++) {
   row.insertCell().textContent = String(t + 1);   // # = track number 1-11, also its MIDI channel
   row.insertCell().textContent = TRACKS[t];
   // Mode (col 3 here) is empty except on Synth 1, Synth 2 and DX
-  for (let col = 1; col < 18; col++) row.insertCell().textContent = col === 3 && !hasMode(t) ? "" : "?";
+  // Mode (col 3 here) and Pitch (col 4) do not apply to every track: those cells are empty
+  for (let col = 1; col < 18; col++) {
+    row.insertCell().textContent = (col === 3 && !hasMode(t)) || (col === 4 && hasMode(t)) ? "" : "?";
+  }
 }
 
 // Messages we send (all only read):
@@ -125,7 +128,8 @@ function askSound(t) {
 // The selected track's row is shown in <strong>.
 // A text with several lines (the Sampler's samples) gets a <br> between the lines.
 // Column 17 (Mono/Poly Mode) was added later and is shown after Sound: ORDER is the order of the columns on the page.
-const texts = TRACKS.map((name, t) => [name, ...Array(16).fill("?"), hasMode(t) ? "?" : ""]);
+const texts = TRACKS.map((name, t) => [name, "?", "?", hasMode(t) ? "" : "?", ...Array(13).fill("?"),
+  hasMode(t) ? "?" : ""]);
 const ORDER = [0, 1, 2, 17, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
 // METERS: the value columns also show a bar, so the page can be scanned at a glance.
 // Range of each column [lowest, highest] as the page shows the value (see the Data List):
@@ -146,7 +150,7 @@ const METER_RANGES = {
 };
 const SAMPLER_KEY_RANGES = { 6: [0, 127], 7: [0, 127] };   // Attack and Decay times of a Sampler key
 
-// The number behind a shown value: "C" = 0, "L20" = -20, "R20" = 20, "+4 dB" = 4. "?" and "-" have none.
+// The number behind a shown value: "C" = 0, "L20" = -20, "R20" = 20, "+4 dB" = 4. "?" and "" have none.
 function meterValue(text) {
   if (text === "C") return 0;
   if (/^[LR]\d+$/.test(text)) return (text[0] === "L" ? -1 : 1) * Number(text.slice(1));
@@ -252,6 +256,7 @@ function setType(t, type) {
   trackType[t] = type;
   setCell(t, 0, trackName(t));
   setCell(t, 17, hasMode(t) ? "?" : "");
+  setCell(t, 3, hasMode(t) ? "" : "?");
   showPatternRow(t);
   askSound(t);   // Pitch, Mode, Attack and Decay depend on the type
 }   // the battery level is not sent by itself
@@ -327,7 +332,7 @@ function pan(v) {
 // The category and name of an effect type. A type not in the list shows its number.
 function effect(data) {
   const key = [data[0], data[1]].map(b => b.toString(16).toUpperCase().padStart(2, "0")).join(" ");
-  if (key === "00 00") return ["-", "No effect"];
+  if (key === "00 00") return ["", "No effect"];
   for (const category in EFFECTS) if (EFFECTS[category][key]) return [category, EFFECTS[category][key]];
   return ["?", "type " + key];
 }
@@ -353,7 +358,7 @@ function showBlock(b, t, data) {
   }
   if (b === 1) {
     if (t <= 9 && !hasMode(t)) setCell(t, 3, signed(data[0x1C]));   // drum Pitch (Note Shift)
-    if (hasMode(t)) setCell(t, 3, "-");
+    if (hasMode(t)) setCell(t, 3, "");   // no Pitch: empty (a field that does not apply is left empty)
     if (hasMode(t)) setCell(t, 17, MONO_POLY[data[0x23]] || "?");   // Mode (Mono/Poly Mode)
     const [attack, decay] = trackType[t] === 2 ? [0x2C, 0x00] : trackType[t] === 4 ? [0x01, 0x02] : [0x2C, 0x2D];
     if (t <= 9) setCell(t, 6, signed(data[attack]));
@@ -418,9 +423,9 @@ function showSampleKnob(k, address, v) {
 }
 function showSample(k, data) {
   const name = decodeName(data.slice(0, 0x58));
-  let category = "-";
+  let category = "";   // an empty key has no sample: its cells are left empty
   if (name) for (const [first, c] of SAMPLE_CATEGORIES) if (sampleNumbers[k] >= first) category = c;
-  sampleNames[k] = name || "-";
+  sampleNames[k] = name;
   sampleCategories[k] = category;
   setCell(10, 1, sampleCategories.join("\n"));
   setCell(10, 2, sampleNames.join("\n"));

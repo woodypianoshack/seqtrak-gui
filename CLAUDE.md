@@ -32,7 +32,8 @@ dark mode.
   under the bar (`.value`, min 5em wide, tabular digits; bar cells centred) so columns keep their width. All script is in `seqtrak.js`. No accessibility controls yet: the user wants baby steps
   and reads the files themselves.
   Column names use Yamaha's terms in normal sentence case (e.g. FX level, High pass, EQ High). Every value shows "?"
-  until it is read (before connecting too). A
+  until it is read (before connecting too); a field that does not apply to a track (Pitch on Synth/DX, Mode
+  on drums and Sampler, an empty Sampler key, the category of "No effect") is left empty (2026-12-21). A
   Connect button and, under `<h3>` headings:
   - **Top table** (above SELECTED TRACK, 2026-12-20): Project (number 1-8, `01 10 15`), Tempo, Swing,
     Transport (Playing/Stopped, from `01 10 20` SequencerStatus, asked on connect and sent on
@@ -54,7 +55,7 @@ dark mode.
     (1 Drum, 2 Synth, 3 DrumKit, 4 DX, 5 Sampler) for tracks 1-7 on connect and project load; the SEQTRAK
     sends `01 33 00` (track, type), `01 1t 3C` and `01 33 01` (done) by itself when one is changed. A drum
     track of another type shows it after its name ("Perc 2 (Synth)") in every table (`trackName`). A Synth
-    track (and DX) has Mode (`31 1t 23`, CC26) and Pitch "-" (`hasMode`); Synth Attack/Decay are `2C`/`00`.
+    track (and DX) has Mode (`31 1t 23`, CC26) and no Pitch (`hasMode`); Synth Attack/Decay are `2C`/`00`.
     Tracks 8-11 are fixed.
   - The **#** column (first in SELECTED TRACK, PATTERNS and ALL TRACKS) is the track number 1-11, which
     is also its MIDI channel (Kick 1 ... Sampler 11).
